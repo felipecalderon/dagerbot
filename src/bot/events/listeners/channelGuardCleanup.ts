@@ -13,6 +13,8 @@ export const CHANNEL_GUARD_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 const PAGE_SIZE = 100;
 
+const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
+
 // Note: the cutoff is a snowflake from the clock, so a restart finds what aged
 // out with no stored schedule.
 export async function purgeStaleMessages(
@@ -106,4 +108,21 @@ export async function sweepGuardedChannels(
       );
     }
   }
+}
+
+export async function startChannelGuardCleanup(
+  client: Client,
+  settingsManager: SettingsManager,
+  repository: ChannelGuardRepository
+): Promise<void> {
+  const sweep = () =>
+    sweepGuardedChannels(client, settingsManager, repository).catch((err) => {
+      console.error("[channelGuardCleanup] Sweep failed:", err);
+    });
+
+  // Note: registered before the boot sweep so a failed sweep cannot leave the
+  // hourly cleanup unregistered.
+  setInterval(sweep, SWEEP_INTERVAL_MS).unref();
+
+  await sweep();
 }
