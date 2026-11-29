@@ -6,7 +6,7 @@ import { handleMeme, handleMemeReward } from "./listeners/memeListener.js";
 import { handleChatAi } from "./listeners/chatAiListener.js";
 import { handleChannelGuard } from "./listeners/channelGuardListener.js";
 import { sweepGuardedChannels } from "./listeners/channelGuardCleanup.js";
-import { syncCucumberPanel } from "./listeners/channelGuardPanel.js";
+import { syncCucumberPanel } from "../views/channelGuardPanel.js";
 
 export function registerEventDispatcher(
   client: Client,

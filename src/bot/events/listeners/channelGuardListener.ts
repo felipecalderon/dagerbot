@@ -1,7 +1,7 @@
 import { PermissionFlagsBits, type Message } from "discord.js";
 import type { ChannelGuardSettings } from "../../../core/types.js";
 import type { ChannelGuardRepository } from "../../../data/types.js";
-import { syncCucumberPanel } from "./channelGuardPanel.js";
+import { syncCucumberPanel } from "../../views/channelGuardPanel.js";
 import { resolvePurgeSeconds } from "../../../features/channelGuard.js";
 
 // Authority over people: staff stays exempt even if the whitelist was never set.

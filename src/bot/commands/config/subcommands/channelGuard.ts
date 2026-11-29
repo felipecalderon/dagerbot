@@ -7,7 +7,7 @@ import {
 } from "discord.js";
 import type { SettingsManager } from "../../../../core/types.js";
 import type { ChannelGuardRepository } from "../../../../data/types.js";
-import { syncCucumberPanel } from "../../../events/listeners/channelGuardPanel.js";
+import { syncCucumberPanel } from "../../../views/channelGuardPanel.js";
 import {
   MAX_PURGE_SECONDS,
   formatChannelGuardSettings,

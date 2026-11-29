@@ -5,11 +5,11 @@ import {
   type MessageCreateOptions,
   type TextBasedChannel,
 } from "discord.js";
-import type { ChannelGuardRecord, ChannelGuardRepository } from "../../../data/types.js";
+import type { ChannelGuardRecord, ChannelGuardRepository } from "../../data/types.js";
 import {
   formatLastChannelClear,
   formatMostRecentCucumberEater,
-} from "../../../features/channelGuard.js";
+} from "../../features/channelGuard.js";
 
 const THUMBNAIL_URL = "https://media.discordapp.net/attachments/399455020900417546/1568383332113195008/zd50j5b.png?ex=6aef9e4d&is=6aee4ccd&hm=edbe59ec44526025ec62e722b2e7f905609e38938e9e66cc69a4515df5d7c737&=&format=webp&quality=lossless";
 
