@@ -161,6 +161,18 @@ client.on(Events.GuildMemberAdd, async (member) => {
 
 `discordBot.ts` is never modified.
 
+**Where displayed things go.** `src/features/` holds the logic that does not depend on
+Discord: deciding which messages to delete, preparing the text of each ranking page or the
+panel's line about the latest ban. Nothing in there imports `discord.js`, so it can be tested
+without a connected bot.
+
+Whatever talks to Discord (building an embed, adding buttons, putting together a Components V2
+message, sending or editing it) lives in `src/bot/`. If only one command or listener uses it,
+it stays next to that file, like the `/rank meme` ranking. If several use it, it moves to
+`src/bot/views/`, so none of them has to import from another's folder. That is the case of the
+channel guard panel, which the `/config` subcommand, the ban listener, the cleanup and the
+bot's startup all post or update.
+
 ---
 
 ## Core 4 — Data Layer
