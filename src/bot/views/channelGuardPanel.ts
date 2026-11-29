@@ -2,6 +2,7 @@ import {
   ButtonStyle,
   ComponentType,
   MessageFlags,
+  type Guild,
   type MessageCreateOptions,
   type TextBasedChannel,
 } from "discord.js";
@@ -129,4 +130,25 @@ export async function syncCucumberPanel(
       panelSyncs.delete(guildId);
     }
   }
+}
+
+// Stats stay in the database, so re-enabling restores the counter.
+export async function retireCucumberPanel(
+  guild: Guild,
+  channelId: string | null,
+  repository: ChannelGuardRepository
+): Promise<void> {
+  const panelMessageId = (await repository.get(guild.id))?.panelMessageId;
+  if (!panelMessageId) return;
+
+  const channel = channelId
+    ? await guild.channels.fetch(channelId).catch(() => null)
+    : null;
+  if (channel?.isTextBased() && channel.isSendable()) {
+    await channel.messages
+      .fetch(panelMessageId)
+      .then((message) => message.delete())
+      .catch(() => undefined);
+  }
+  await repository.savePanelMessageId(guild.id, "");
 }

@@ -7,7 +7,10 @@ import {
 } from "discord.js";
 import type { SettingsManager } from "../../../../core/types.js";
 import type { ChannelGuardRepository } from "../../../../data/types.js";
-import { syncCucumberPanel } from "../../../views/channelGuardPanel.js";
+import {
+  retireCucumberPanel,
+  syncCucumberPanel,
+} from "../../../views/channelGuardPanel.js";
 import {
   MAX_PURGE_SECONDS,
   formatChannelGuardSettings,
@@ -236,22 +239,9 @@ export function channelGuardSubcommand(
       const guild = interaction.guild;
       if (guild) {
         try {
-          const previousPanelId = (await channelGuardRepository.get(guildId))
-            ?.panelMessageId;
-
-          // Drop the old sign when the guard moves or turns off. Stats stay in
-          // the database, so re-enabling restores the counter.
-          if (previousPanelId && (previousChannelId !== updatedGuard.channelId || !updatedGuard.enabled)) {
-            const oldChannel = previousChannelId
-              ? await guild.channels.fetch(previousChannelId).catch(() => null)
-              : null;
-            if (oldChannel?.isTextBased() && oldChannel.isSendable()) {
-              await oldChannel.messages
-                .fetch(previousPanelId)
-                .then((message) => message.delete())
-                .catch(() => undefined);
-            }
-            await channelGuardRepository.savePanelMessageId(guildId, "");
+          // Drop the old sign when the guard moves or turns off.
+          if (previousChannelId !== updatedGuard.channelId || !updatedGuard.enabled) {
+            await retireCucumberPanel(guild, previousChannelId, channelGuardRepository);
           }
 
           if (updatedGuard.enabled && updatedGuard.channelId) {
