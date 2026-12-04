@@ -2,14 +2,15 @@ import {
   ButtonStyle,
   ComponentType,
   MessageFlags,
+  type Guild,
   type MessageCreateOptions,
   type TextBasedChannel,
 } from "discord.js";
-import type { ChannelGuardRecord, ChannelGuardRepository } from "../../../data/types.js";
+import type { ChannelGuardRecord, ChannelGuardRepository } from "../../data/types.js";
 import {
   formatLastChannelClear,
   formatMostRecentCucumberEater,
-} from "../../../features/channelGuard.js";
+} from "../../features/channelGuard.js";
 
 const THUMBNAIL_URL = "https://media.discordapp.net/attachments/399455020900417546/1568383332113195008/zd50j5b.png?ex=6aef9e4d&is=6aee4ccd&hm=edbe59ec44526025ec62e722b2e7f905609e38938e9e66cc69a4515df5d7c737&=&format=webp&quality=lossless";
 
@@ -129,4 +130,25 @@ export async function syncCucumberPanel(
       panelSyncs.delete(guildId);
     }
   }
+}
+
+// Stats stay in the database, so re-enabling restores the counter.
+export async function retireCucumberPanel(
+  guild: Guild,
+  channelId: string | null,
+  repository: ChannelGuardRepository
+): Promise<void> {
+  const panelMessageId = (await repository.get(guild.id))?.panelMessageId;
+  if (!panelMessageId) return;
+
+  const channel = channelId
+    ? await guild.channels.fetch(channelId).catch(() => null)
+    : null;
+  if (channel?.isTextBased()) {
+    await channel.messages
+      .fetch(panelMessageId)
+      .then((message) => message.delete())
+      .catch(() => undefined);
+  }
+  await repository.savePanelMessageId(guild.id, "");
 }

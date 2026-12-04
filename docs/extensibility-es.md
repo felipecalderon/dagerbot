@@ -162,6 +162,21 @@ client.on(Events.GuildMemberAdd, async (member) => {
 
 `discordBot.ts` nunca se modifica.
 
+**Dónde va lo que se muestra.** `src/features/` guarda la lógica que no depende de Discord:
+decidir qué mensajes borrar, preparar el texto de cada página del ranking o la línea del
+último baneado en el panel. Nada de lo que hay ahí importa `discord.js`, así que se puede
+probar sin un bot conectado.
+
+Lo que sí habla con Discord (armar un embed, añadir botones, construir un mensaje con
+Components V2, publicarlo o editarlo) vive en `src/bot/`. Si solo lo usa un comando o un
+listener, se queda a su lado, como el ranking de `/rank meme`. Si lo usan varios, pasa a
+`src/bot/views/`, para que ninguno tenga que importar de la carpeta de otro. Es el caso del
+panel del canal vigilado, que publican o actualizan el subcomando `/config`, el listener del
+ban, la limpieza y el arranque del bot.
+
+El trabajo periódico, como la limpieza del canal vigilado, también vive en `src/bot/`, junto a
+su característica por ahora; cuando aparezca un segundo, los dos pasan a su propia carpeta.
+
 ---
 
 ## Módulo base 4 — Capa de datos
