@@ -144,7 +144,7 @@ export async function retireCucumberPanel(
   const channel = channelId
     ? await guild.channels.fetch(channelId).catch(() => null)
     : null;
-  if (channel?.isTextBased() && channel.isSendable()) {
+  if (channel?.isTextBased()) {
     await channel.messages
       .fetch(panelMessageId)
       .then((message) => message.delete())

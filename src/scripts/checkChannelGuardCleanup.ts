@@ -1,8 +1,10 @@
-// Note: self-check for the channel-guard retention rules; runs via `pnpm test`.
+// Note: self-check for the channel-guard rules; runs via `pnpm test`.
 
 import assert from "node:assert/strict";
-import type { GuildTextBasedChannel } from "discord.js";
+import type { Guild, GuildTextBasedChannel } from "discord.js";
 import { purgeStaleMessages } from "../bot/events/listeners/channelGuardCleanup.js";
+import { retireCucumberPanel } from "../bot/views/channelGuardPanel.js";
+import type { ChannelGuardRepository } from "../data/types.js";
 import {
   BULK_DELETE_MAX_AGE_MS,
   bulkDeleteTargets,
@@ -105,9 +107,68 @@ async function checkPaging(): Promise<void> {
   assert.equal(all[1].deleted, false, "pinned messages survive");
 }
 
-checkPaging()
-  .then(() => console.log("channel-guard cleanup checks passed"))
-  .catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
+async function checkRetirePanel(): Promise<void> {
+  let savedPanelId: string | null = null;
+  let deleted = false;
+
+  const repository = {
+    get: async () => ({ panelMessageId: "panel-1" }),
+    savePanelMessageId: async (_guildId: string, messageId: string) => {
+      savedPanelId = messageId;
+    },
+  } as unknown as ChannelGuardRepository;
+
+  // Note: a read-only channel is not sendable, but Manage Messages is enough to delete.
+  const staleChannel = {
+    isTextBased: () => true,
+    isSendable: () => false,
+    messages: {
+      fetch: async () => ({
+        delete: async () => {
+          deleted = true;
+        },
+      }),
+    },
+  };
+  const guild = {
+    id: "guild-1",
+    channels: { fetch: async () => staleChannel },
+  } as unknown as Guild;
+
+  await retireCucumberPanel(guild, "old-channel", repository);
+
+  assert.equal(deleted, true, "the old panel is deleted even in a read-only channel");
+  assert.equal(savedPanelId, "", "the stored panel id is cleared");
+}
+
+async function checkRetireMissingChannel(): Promise<void> {
+  let savedPanelId: string | null = null;
+
+  const repository = {
+    get: async () => ({ panelMessageId: "panel-1" }),
+    savePanelMessageId: async (_guildId: string, messageId: string) => {
+      savedPanelId = messageId;
+    },
+  } as unknown as ChannelGuardRepository;
+
+  const guild = {
+    id: "guild-1",
+    channels: { fetch: async () => null },
+  } as unknown as Guild;
+
+  await retireCucumberPanel(guild, "old-channel", repository);
+
+  assert.equal(savedPanelId, "", "the stored panel id is cleared even when the channel is gone");
+}
+
+async function main(): Promise<void> {
+  await checkPaging();
+  await checkRetirePanel();
+  await checkRetireMissingChannel();
+  console.log("channel-guard checks passed");
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
