@@ -58,7 +58,7 @@ export async function purgeStaleMessages(
   return deleted;
 }
 
-export async function sweepGuardedChannels(
+async function sweepGuardedChannels(
   client: Client,
   settingsManager: SettingsManager,
   repository: ChannelGuardRepository
