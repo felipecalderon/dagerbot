@@ -21,7 +21,12 @@ type PanelPayload = {
   components: NonNullable<MessageCreateOptions["components"]>;
 };
 
-const panelSyncs = new Map<string, Promise<void>>();
+type PanelSync = {
+  running: Promise<void>;
+  queued: { channel: TextBasedChannel; run: Promise<void> } | null;
+};
+
+const panelSyncs = new Map<string, PanelSync>();
 
 export function buildCucumberPanelPayload(
   record: ChannelGuardRecord | null
@@ -112,24 +117,51 @@ async function syncPanelNow(
   await repository.savePanelMessageId(guildId, message.id);
 }
 
-export async function syncCucumberPanel(
+async function runPanelSync(
+  sync: PanelSync,
   channel: TextBasedChannel,
   guildId: string,
   repository: ChannelGuardRepository
 ): Promise<void> {
-  const previous = panelSyncs.get(guildId) ?? Promise.resolve();
-  const current = previous
-    .catch(() => undefined)
-    .then(() => syncPanelNow(channel, guildId, repository));
-
-  panelSyncs.set(guildId, current);
   try {
-    await current;
+    await syncPanelNow(channel, guildId, repository);
   } finally {
-    if (panelSyncs.get(guildId) === current) {
-      panelSyncs.delete(guildId);
-    }
+    if (!sync.queued) panelSyncs.delete(guildId);
   }
+}
+
+// A raid bans many users within seconds. A sync reads the record when it
+// starts, so a single queued sync covers every request that arrives while one
+// is running, and the panel is edited a few times instead of once per ban.
+export function syncCucumberPanel(
+  channel: TextBasedChannel,
+  guildId: string,
+  repository: ChannelGuardRepository
+): Promise<void> {
+  const sync = panelSyncs.get(guildId);
+
+  if (!sync) {
+    const fresh: PanelSync = { running: Promise.resolve(), queued: null };
+    panelSyncs.set(guildId, fresh);
+    fresh.running = runPanelSync(fresh, channel, guildId, repository);
+    return fresh.running;
+  }
+
+  if (sync.queued) {
+    sync.queued.channel = channel;
+    return sync.queued.run;
+  }
+
+  const queued: NonNullable<PanelSync["queued"]> = { channel, run: Promise.resolve() };
+  queued.run = sync.running
+    .catch(() => undefined)
+    .then(() => {
+      sync.queued = null;
+      sync.running = runPanelSync(sync, queued.channel, guildId, repository);
+      return sync.running;
+    });
+  sync.queued = queued;
+  return queued.run;
 }
 
 // Stats stay in the database, so re-enabling restores the counter.
