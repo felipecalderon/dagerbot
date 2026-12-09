@@ -117,6 +117,10 @@ export function channelGuardSubcommand(
     if (!interaction.guildId) return;
     const guildId = interaction.guildId;
 
+    // Saving, checking permissions and syncing the panel can pass Discord's
+    // three seconds, and past them the interaction can no longer be answered.
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
     const channel = interaction.options.getChannel("channel");
     const statusStr = interaction.options.getString("status");
     const addRoles = [
@@ -173,10 +177,7 @@ export function channelGuardSubcommand(
 
     // All or nothing: a whitelist applied halfway leaves people unprotected in silence.
     if (rejected.length > 0) {
-      await interaction.reply({
-        content: [...new Set(rejected)].join("\n"),
-        flags: MessageFlags.Ephemeral,
-      });
+      await interaction.editReply({ content: [...new Set(rejected)].join("\n") });
       return;
     }
 
@@ -201,12 +202,11 @@ export function channelGuardSubcommand(
     }
 
     if (!hasChanges && changes.length === 0) {
-      await interaction.reply({
+      await interaction.editReply({
         content: [
           "🛡️ **channel-guard** — exempt roles chat here; everyone else who posts is banned",
           ...formatChannelGuardSettings(updatedGuard),
         ].join("\n"),
-        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -218,10 +218,7 @@ export function channelGuardSubcommand(
         updatedGuard.channelId
       );
       if (permissionError) {
-        await interaction.reply({
-          content: permissionError,
-          flags: MessageFlags.Ephemeral,
-        });
+        await interaction.editReply({ content: permissionError });
         return;
       }
     }
@@ -268,9 +265,6 @@ export function channelGuardSubcommand(
     ];
     if (warnings.length > 0) lines.push("", ...warnings);
 
-    await interaction.reply({
-      content: lines.join("\n"),
-      flags: MessageFlags.Ephemeral,
-    });
+    await interaction.editReply({ content: lines.join("\n") });
   });
 }
