@@ -48,9 +48,13 @@ export function createCommandManager(deps: {
           content: "⚠️ That command could not be completed. Try again in a moment.",
           flags: MessageFlags.Ephemeral,
         } as const;
-        await (interaction.replied || interaction.deferred
-          ? interaction.followUp(notice)
-          : interaction.reply(notice)
+        // A deferred reply still shows "thinking…" until it is edited, so the
+        // notice takes its place instead of arriving as a second message.
+        await (interaction.deferred && !interaction.replied
+          ? interaction.editReply({ content: notice.content })
+          : interaction.replied
+            ? interaction.followUp(notice)
+            : interaction.reply(notice)
         ).catch(() => null);
       }
     },
