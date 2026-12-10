@@ -119,7 +119,10 @@ export async function startChannelGuardCleanup(
   // time and can outlast the hour; a second pass on top would redo its work.
   let sweeping = false;
   const sweep = async () => {
-    if (sweeping) return;
+    if (sweeping) {
+      console.warn("[channelGuardCleanup] Previous sweep still running, skipping this one.");
+      return;
+    }
     sweeping = true;
     try {
       await sweepGuardedChannels(client, settingsManager, repository);

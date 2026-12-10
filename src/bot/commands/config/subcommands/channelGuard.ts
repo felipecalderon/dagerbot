@@ -8,6 +8,7 @@ import {
 import type { SettingsManager } from "../../../../core/types.js";
 import type { ChannelGuardRepository } from "../../../../data/types.js";
 import {
+  activateCucumberPanel,
   retireCucumberPanel,
   syncCucumberPanel,
 } from "../../../views/channelGuardPanel.js";
@@ -241,14 +242,19 @@ export function channelGuardSubcommand(
             await retireCucumberPanel(guild, previousChannelId, channelGuardRepository);
           }
 
-          if (updatedGuard.enabled && updatedGuard.channelId) {
-            const target = await guild.channels
-              .fetch(updatedGuard.channelId)
-              .catch(() => null);
-            if (!target?.isTextBased() || !target.isSendable()) {
-              changes.push("⚠️ Panel not posted: the channel could not be accessed.");
-            } else {
-              await syncCucumberPanel(target, guildId, channelGuardRepository);
+          if (updatedGuard.enabled) {
+            // Clear the retirement block before the panel is allowed back.
+            activateCucumberPanel(guildId);
+
+            if (updatedGuard.channelId) {
+              const target = await guild.channels
+                .fetch(updatedGuard.channelId)
+                .catch(() => null);
+              if (!target?.isTextBased() || !target.isSendable()) {
+                changes.push("⚠️ Panel not posted: the channel could not be accessed.");
+              } else {
+                await syncCucumberPanel(target, guildId, channelGuardRepository);
+              }
             }
           }
         } catch (err) {
@@ -256,6 +262,9 @@ export function channelGuardSubcommand(
           changes.push(
             "⚠️ Settings saved, but the panel could not be updated. Check the bot's channel permissions."
           );
+        } finally {
+          // A failed retire must not leave a guard that is on suppressed.
+          if (updatedGuard.enabled) activateCucumberPanel(guildId);
         }
       }
     }
