@@ -28,13 +28,17 @@ type PanelSync = {
 
 const panelSyncs = new Map<string, PanelSync>();
 
-// Guilds whose guard is off (or whose panel just moved). A sync that is already
-// in flight would otherwise post the panel back after retire deleted it, and
-// nothing would remove it again while the guard stays off.
-const suppressedGuilds = new Set<string>();
+// Channels whose panel was retired, because the guard turned off or moved away.
+// A sync already in flight, or one asked for by a ban or a sweep that read the
+// settings just before the change, would otherwise post the panel back there,
+// and nothing would remove it again. Blocking the old channel and not the whole
+// guild lets the panel go up in the new channel at once.
+const suppressedChannels = new Set<string>();
 
-export function activateCucumberPanel(guildId: string): void {
-  suppressedGuilds.delete(guildId);
+const panelKey = (guildId: string, channelId: string) => `${guildId}:${channelId}`;
+
+export function activateCucumberPanel(guildId: string, channelId: string): void {
+  suppressedChannels.delete(panelKey(guildId, channelId));
 }
 
 export function buildCucumberPanelPayload(
@@ -102,7 +106,8 @@ async function syncPanelNow(
   guildId: string,
   repository: ChannelGuardRepository
 ): Promise<void> {
-  if (suppressedGuilds.has(guildId)) return;
+  const key = panelKey(guildId, channel.id);
+  if (suppressedChannels.has(key)) return;
   if (!channel.isSendable()) return;
 
   const record = await repository.get(guildId);
@@ -124,7 +129,7 @@ async function syncPanelNow(
   }
 
   // The guard may have been retired while we waited on the database.
-  if (suppressedGuilds.has(guildId)) return;
+  if (suppressedChannels.has(key)) return;
 
   const message = await channel.send(payload);
   await repository.savePanelMessageId(guildId, message.id);
@@ -184,7 +189,7 @@ export async function retireCucumberPanel(
   repository: ChannelGuardRepository
 ): Promise<void> {
   // Set before the first await so a sync already in flight cannot re-post.
-  suppressedGuilds.add(guild.id);
+  if (channelId) suppressedChannels.add(panelKey(guild.id, channelId));
 
   const panelMessageId = (await repository.get(guild.id))?.panelMessageId;
   if (!panelMessageId) return;

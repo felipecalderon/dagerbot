@@ -244,7 +244,7 @@ export function channelGuardSubcommand(
 
           if (updatedGuard.enabled) {
             // Clear the retirement block before the panel is allowed back.
-            activateCucumberPanel(guildId);
+            activateCucumberPanel(guildId, updatedGuard.channelId);
 
             if (updatedGuard.channelId) {
               const target = await guild.channels
@@ -263,8 +263,8 @@ export function channelGuardSubcommand(
             "⚠️ Settings saved, but the panel could not be updated. Check the bot's channel permissions."
           );
         } finally {
-          // A failed retire must not leave a guard that is on suppressed.
-          if (updatedGuard.enabled) activateCucumberPanel(guildId);
+          // A failed retire must not leave the guarded channel blocked.
+          if (updatedGuard.enabled) activateCucumberPanel(guildId, updatedGuard.channelId);
         }
       }
     }
