@@ -115,10 +115,23 @@ export async function startChannelGuardCleanup(
   settingsManager: SettingsManager,
   repository: ChannelGuardRepository
 ): Promise<void> {
-  const sweep = () =>
-    sweepGuardedChannels(client, settingsManager, repository).catch((err) => {
+  // The first pass over a channel with old history deletes one message at a
+  // time and can outlast the hour; a second pass on top would redo its work.
+  let sweeping = false;
+  const sweep = async () => {
+    if (sweeping) {
+      console.warn("[channelGuardCleanup] Previous sweep still running, skipping this one.");
+      return;
+    }
+    sweeping = true;
+    try {
+      await sweepGuardedChannels(client, settingsManager, repository);
+    } catch (err) {
       console.error("[channelGuardCleanup] Sweep failed:", err);
-    });
+    } finally {
+      sweeping = false;
+    }
+  };
 
   // Note: registered before the boot sweep so a failed sweep cannot leave the
   // hourly cleanup unregistered.
