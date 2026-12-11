@@ -5,6 +5,8 @@ export const MAX_PURGE_SECONDS = 604800;
 
 export const DEFAULT_PURGE_SECONDS = 3600;
 
+export const CHANNEL_GUARD_RETENTION_MS = 24 * 60 * 60 * 1000;
+
 /**
  * Resolves how much of the banned user's recent history to purge, in seconds.
  * Receives the raw stored value so this function stays pure and testable.
@@ -54,6 +56,86 @@ export function formatChannelGuardSettings(settings: ChannelGuardSettings): stri
     }`,
     `  • always exempt: staff (admin · manage-server · ban · kick · timeout)`,
   ];
+}
+
+export type ArmingChange = "turn-on" | "move";
+
+// Only arming puts a channel at risk: the guard turning on, or moving while on.
+// Exempt roles and the purge window change nothing about which channel bans.
+export function armingChange(
+  previous: ChannelGuardSettings,
+  next: ChannelGuardSettings
+): ArmingChange | null {
+  if (!next.enabled || !next.channelId) return null;
+  if (previous.enabled && previous.channelId) {
+    return previous.channelId === next.channelId ? null : "move";
+  }
+  return "turn-on";
+}
+
+const DURATION_UNITS = [
+  ["day", 24 * 60 * 60],
+  ["hour", 60 * 60],
+  ["minute", 60],
+  ["second", 1],
+] as const;
+
+const countOf = (count: number, unit: string) => (count === 1 ? unit : `${count} ${unit}s`);
+
+// "hour", "58 minutes and 20 seconds", "7 days": a count of seconds reads like a
+// count of messages next to "their messages". Two units at most, the second
+// rounded, which is as precise as anyone reads a purge window.
+export function describeDuration(seconds: number): string {
+  const index = DURATION_UNITS.findIndex(([, size]) => seconds >= size);
+  if (index === -1) return "0 seconds";
+  const [major, majorSize] = DURATION_UNITS[index];
+  if (index === DURATION_UNITS.length - 1) return countOf(seconds, major);
+
+  const [minor, minorSize] = DURATION_UNITS[index + 1];
+  const minorTotal = Math.round(seconds / minorSize);
+  const perMajor = majorSize / minorSize;
+  const majorCount = Math.floor(minorTotal / perMajor);
+  const minorCount = minorTotal % perMajor;
+  const head = countOf(majorCount, major);
+  const tail = `${minorCount} ${minorCount === 1 ? minor : `${minor}s`}`;
+  return minorCount === 0 ? head : `${head} and ${tail}`;
+}
+
+// A wrong pick in /config would ban the most active members and wipe the
+// channel's history, so the prompt states both before anything is saved. The
+// last message says more about an active channel than any warning.
+export function formatArmingConfirmation(
+  settings: ChannelGuardSettings,
+  change: ArmingChange,
+  lastMessageAt: number | null
+): string {
+  const channel = `<#${settings.channelId}>`;
+  const purge = resolvePurgeSeconds(settings.deleteMessageSeconds);
+  const mentions = settings.ignoredRoleIds.map((id) => `<@&${id}>`);
+  const roles =
+    mentions.length > 1
+      ? `${mentions.slice(0, -1).join(", ")} or ${mentions[mentions.length - 1]}`
+      : (mentions[0] ?? "");
+  const retentionHours = CHANNEL_GUARD_RETENTION_MS / (60 * 60 * 1000);
+
+  return [
+    change === "move"
+      ? `⚠️ **Move channel-guard to ${channel}?**`
+      : `⚠️ **Turn on channel-guard in ${channel}?**`,
+    `• Anyone who posts there will be **banned**${
+      purge > 0 ? `, and their messages from the **last ${describeDuration(purge)}** will be deleted across the server` : ""
+    }.${roles ? ` Members with ${roles} can still post there.` : ""}`,
+    `• Everything posted there more than **${retentionHours} hours** ago will be deleted, including what's already there. Pinned messages are kept. **This can't be undone.**`,
+    lastMessageAt === null
+      ? "• Nothing has been posted there yet."
+      : `• Last message there: <t:${Math.floor(lastMessageAt / 1000)}:R>.`,
+  ].join("\n");
+}
+
+export function formatArmingButtonLabel(change: ArmingChange, channelName: string): string {
+  const label = change === "move" ? `Move to #${channelName}` : `Turn on in #${channelName}`;
+  // Discord rejects button labels over 80 characters.
+  return label.slice(0, 80);
 }
 
 export type CucumberEater = {
