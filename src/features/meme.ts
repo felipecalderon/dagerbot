@@ -4,6 +4,8 @@ const MEDIA_MIME_PREFIXES = ["image/", "video/"] as const;
 
 export const MAX_REACT_EMOJIS = 5;
 
+export const MAX_MEME_COOLDOWN_MINUTES = 60;
+
 export const DEFAULT_REWARD_MESSAGE =
   "🎉 Congratulations {user}! You’ve reached the goal and earned the {role} role.";
 
@@ -12,17 +14,83 @@ export const DEFAULT_REWARD_MESSAGE =
  * Receives raw MIME types so this function stays pure and testable.
  */
 export function hasMediaAttachment(contentTypes: (string | null)[]): boolean {
-  return contentTypes.some(
+  return countMediaAttachments(contentTypes) > 0;
+}
+
+export function countMediaAttachments(contentTypes: (string | null)[]): number {
+  return contentTypes.filter(
     (type) =>
       type !== null &&
       MEDIA_MIME_PREFIXES.some((prefix) => type.startsWith(prefix))
-  );
+  ).length;
+}
+
+/**
+ * Minutes each member waits between memes; 0 turns the wait off.
+ * Receives the raw stored value so this function stays pure and testable.
+ */
+export function resolveMemeCooldownMinutes(configured: unknown): number {
+  if (typeof configured !== "number" || !Number.isFinite(configured)) return 0;
+  return Math.min(Math.max(Math.trunc(configured), 0), MAX_MEME_COOLDOWN_MINUTES);
+}
+
+export type MemeVerdict =
+  | { kind: "accept" }
+  | { kind: "cooldown"; readyAt: number }
+  | { kind: "batch" };
+
+/**
+ * Decides what the cooldown does with a meme. The wait is checked first, so a
+ * batch posted during it gets the wait's notice. A batch outside the wait is
+ * refused without starting it: the bot cannot remove attachments from someone
+ * else's message, so the whole message goes and a single meme may follow.
+ * Receives plain values so this function stays pure and testable.
+ */
+export function judgeMemeCooldown(
+  lastMemeAt: number | undefined,
+  minutes: number,
+  mediaCount: number,
+  now: number
+): MemeVerdict {
+  if (minutes <= 0) return { kind: "accept" };
+  if (lastMemeAt !== undefined) {
+    const readyAt = lastMemeAt + minutes * 60 * 1000;
+    if (now < readyAt) return { kind: "cooldown", readyAt };
+  }
+  return mediaCount > 1 ? { kind: "batch" } : { kind: "accept" };
+}
+
+export type MemeNoticeReason = Exclude<MemeVerdict["kind"], "accept">;
+
+export type ShownMemeNotice = { reason: MemeNoticeReason; until: number };
+
+/**
+ * The notice is a message in the channel too, so each member has at most one
+ * on screen. The same reason is not repeated while its notice shows; another
+ * reason replaces it, since the one showing would not explain this deletion.
+ */
+export function memeNoticeAction(
+  shown: ShownMemeNotice | undefined,
+  reason: MemeNoticeReason,
+  now: number
+): "show" | "replace" | "skip" {
+  if (!shown || shown.until <= now) return "show";
+  return shown.reason === reason ? "skip" : "replace";
+}
+
+export function formatOneMemePerMessageNotice(userId: string): string {
+  return `🥒 De a uno, <@${userId}>, que esto no es una bolsa de pepinos. Mandá un meme por mensaje.`;
+}
+
+export function formatMemeCooldownNotice(userId: string, readyAt: number): string {
+  return `🥒 Pará la mano, <@${userId}>, que te vas a atragantar con tanto pepino. El próximo meme lo mandás <t:${Math.floor(readyAt / 1000)}:R>.`;
 }
 
 export type PermissionCheckContext = {
   effectiveChannelId: string | null;
   activatingAutoReact: boolean;
   activatingMediaOnly: boolean;
+  activatingCooldown: boolean;
 };
 
 export type PermissionChecks = {
@@ -37,7 +105,8 @@ export function getRequiredPermissionChecks(
   return {
     checkViewChannel: ctx.effectiveChannelId !== null,
     checkAddReactions: ctx.activatingAutoReact && ctx.effectiveChannelId !== null,
-    checkManageMessages: ctx.activatingMediaOnly && ctx.effectiveChannelId !== null,
+    checkManageMessages:
+      (ctx.activatingMediaOnly || ctx.activatingCooldown) && ctx.effectiveChannelId !== null,
   };
 }
 
@@ -135,6 +204,10 @@ export function formatRankPage(
   return lines.join("\n") + `\n\nPage ${page}/${totalPages}`;
 }
 
+export function formatCooldownMinutes(minutes: number): string {
+  return minutes === 0 ? "❌ off" : `${minutes} min per member`;
+}
+
 // The heading stays with the caller: /config meme titles a standalone reply,
 // /config show titles a section inside a list.
 export function formatMemeSettings(settings: MemeSettings): string[] {
@@ -144,6 +217,7 @@ export function formatMemeSettings(settings: MemeSettings): string[] {
     `  • random-react: ${settings.autoReact.random ? "✅ on" : "❌ off"}`,
     `  • emojis: ${settings.autoReact.emojis.join(" ")}`,
     `  • media-only: ${settings.mediaOnly.enabled ? "✅ on" : "❌ off"}`,
+    `  • cooldown: ${formatCooldownMinutes(resolveMemeCooldownMinutes(settings.cooldownMinutes))}`,
   ];
 }
 

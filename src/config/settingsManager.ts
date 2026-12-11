@@ -27,6 +27,7 @@ function defaultSettings(): AppSettings {
       channelId: "",
       autoReact: { enabled: false, random: false, emojis: ["🔥", "😂", "👍"] },
       mediaOnly: { enabled: false },
+      cooldownMinutes: 0,
     },
     memeReward: {
       enabled: false,

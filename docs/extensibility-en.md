@@ -278,7 +278,7 @@ the entry point never names a concrete implementation.
 |---|---|
 | `Send Messages` | AI chat responses |
 | `Add Reactions` | Meme module — auto-react |
-| `Manage Messages` | Meme module — media-only mode; channel guard — delete stale messages |
+| `Manage Messages` | Meme module — media-only mode and the cooldown; channel guard — delete stale messages |
 | `Manage Roles` | Meme reward — assign role when goal is reached |
 | `Ban Members` | Channel guard — ban anyone who writes in the trap channel |
 | `Embed Links` | Channel guard — post and update the trap-channel panel |

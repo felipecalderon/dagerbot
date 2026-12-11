@@ -280,7 +280,7 @@ el punto de arranque nunca nombra una implementación concreta.
 |---|---|
 | `Send Messages` | Respuestas del chat con IA |
 | `Add Reactions` | Módulo meme — auto-react |
-| `Manage Messages` | Módulo meme — modo solo-media; channel guard — borrar mensajes viejos |
+| `Manage Messages` | Módulo meme — modo solo-media y la espera entre memes; channel guard — borrar mensajes viejos |
 | `Manage Roles` | Meme reward — asignar un rol cuando se alcance la meta. |
 | `Ban Members` | Channel guard — banear a quien escriba en el canal trampa. |
 | `Embed Links` | Channel guard — publicar y actualizar el panel del canal trampa. |
