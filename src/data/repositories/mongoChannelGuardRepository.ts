@@ -51,6 +51,27 @@ const validator = {
 const MODEL_NAME = "GuildChannelGuard";
 const DUPLICATE_KEY = 11000;
 
+// Rows written before the clear stats existed lack those two fields.
+type StoredChannelGuard = Omit<
+  ChannelGuardRecord,
+  "lastChannelClearedAt" | "lastChannelClearedCount"
+> &
+  Partial<Pick<ChannelGuardRecord, "lastChannelClearedAt" | "lastChannelClearedCount">>;
+
+// The contract promises numbers, so a missing field reads as 0, the same as a
+// channel that was never cleared, and Mongo's own _id stays out.
+function rowToRecord(row: StoredChannelGuard): ChannelGuardRecord {
+  return {
+    guildId: row.guildId,
+    panelMessageId: row.panelMessageId,
+    lastCucumberEaterName: row.lastCucumberEaterName,
+    lastCucumberEaterAt: row.lastCucumberEaterAt,
+    banCount: row.banCount,
+    lastChannelClearedAt: row.lastChannelClearedAt ?? 0,
+    lastChannelClearedCount: row.lastChannelClearedCount ?? 0,
+  };
+}
+
 async function retryOnDuplicate<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
@@ -79,9 +100,8 @@ export function createChannelGuardRepository(
   return {
     get: async (guildId) => {
       await ready();
-      return (await ChannelGuardModel.findOne({ guildId }).lean()) as
-        | ChannelGuardRecord
-        | null;
+      const row = await ChannelGuardModel.findOne({ guildId }).lean<StoredChannelGuard>();
+      return row ? rowToRecord(row) : null;
     },
 
     recordCatch: async (guildId, userName, at) => {

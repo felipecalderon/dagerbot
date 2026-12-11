@@ -37,7 +37,7 @@ export type ChannelGuardRecord = {
   lastCucumberEaterName: string;
   lastCucumberEaterAt: number;
   banCount: number;
-  // Note: 0 means never cleared; pre-existing rows read as undefined.
+  // 0 means the channel was never cleared.
   lastChannelClearedAt: number;
   lastChannelClearedCount: number;
 };
