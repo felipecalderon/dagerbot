@@ -6,10 +6,11 @@ import {
 } from "discord.js";
 import type { SettingsManager } from "../../../core/types.js";
 import type { ChannelGuardRepository } from "../../../data/types.js";
-import { bulkDeleteTargets } from "../../../features/channelGuard.js";
+import {
+  CHANNEL_GUARD_RETENTION_MS,
+  bulkDeleteTargets,
+} from "../../../features/channelGuard.js";
 import { syncCucumberPanel } from "../../views/channelGuardPanel.js";
-
-export const CHANNEL_GUARD_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 const PAGE_SIZE = 100;
 

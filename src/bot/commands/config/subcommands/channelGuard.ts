@@ -1,11 +1,16 @@
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   ChannelType,
+  ComponentType,
   MessageFlags,
   PermissionFlagsBits,
+  SnowflakeUtil,
   type ChatInputCommandInteraction,
   type SlashCommandBuilder,
 } from "discord.js";
-import type { SettingsManager } from "../../../../core/types.js";
+import type { ChannelGuardSettings, SettingsManager } from "../../../../core/types.js";
 import type { ChannelGuardRepository } from "../../../../data/types.js";
 import {
   activateCucumberPanel,
@@ -14,9 +19,19 @@ import {
 } from "../../../views/channelGuardPanel.js";
 import {
   MAX_PURGE_SECONDS,
+  armingChange,
+  formatArmingButtonLabel,
+  formatArmingConfirmation,
   formatChannelGuardSettings,
   parseRoleTokens,
+  type ArmingChange,
 } from "../../../../features/channelGuard.js";
+
+// One click is all it takes, and a long wait lets the settings change underneath.
+const CONFIRM_TIMEOUT_MS = 60 * 1000;
+
+const ARM_BUTTON_ID = "channel-guard-arm";
+const CANCEL_BUTTON_ID = "channel-guard-cancel";
 
 type SubcommandMap = Map<
   string,
@@ -49,6 +64,64 @@ async function validateChannelGuardPermissions(
   }
 
   return errors.length > 0 ? errors.join("\n") : null;
+}
+
+async function confirmArming(
+  interaction: ChatInputCommandInteraction,
+  guard: ChannelGuardSettings,
+  change: ArmingChange
+): Promise<boolean> {
+  const channel = await interaction.guild?.channels
+    .fetch(guard.channelId)
+    .catch(() => null);
+  const lastMessageId = channel?.isTextBased() ? channel.lastMessageId : null;
+
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId(ARM_BUTTON_ID)
+      .setLabel(formatArmingButtonLabel(change, channel?.name ?? "channel"))
+      .setStyle(ButtonStyle.Danger),
+    new ButtonBuilder()
+      .setCustomId(CANCEL_BUTTON_ID)
+      .setLabel("Cancel")
+      .setStyle(ButtonStyle.Secondary)
+  );
+
+  const prompt = await interaction.editReply({
+    content: formatArmingConfirmation(
+      guard,
+      change,
+      lastMessageId ? SnowflakeUtil.timestampFrom(lastMessageId) : null
+    ),
+    components: [row],
+    // The exempt roles are named so the admin can check them, not to notify them.
+    allowedMentions: { parse: [] },
+  });
+
+  const press = await prompt
+    .awaitMessageComponent({
+      componentType: ComponentType.Button,
+      filter: (i) => i.user.id === interaction.user.id,
+      time: CONFIRM_TIMEOUT_MS,
+    })
+    .catch(() => null);
+
+  if (!press) {
+    await interaction.editReply({
+      content: "⌛ No answer in time. Nothing was changed.",
+      components: [],
+    });
+    return false;
+  }
+
+  if (press.customId !== ARM_BUTTON_ID) {
+    await press.update({ content: "Cancelled. Nothing was changed.", components: [] });
+    return false;
+  }
+
+  // Without the buttons a second click cannot land on a prompt nobody listens to.
+  await press.update({ components: [] });
+  return true;
 }
 
 export function channelGuardSubcommand(
@@ -228,9 +301,25 @@ export function channelGuardSubcommand(
       warnings.push("⚠️ No trap channel configured. The guard does nothing until you set one.");
     }
 
+    let base = current;
+    const change = armingChange(current.channelGuard, updatedGuard);
+    if (change) {
+      if (!(await confirmArming(interaction, updatedGuard, change))) return;
+
+      // Saving the snapshot read before the prompt would undo whatever another
+      // admin changed while it waited.
+      base = await settingsManager.getSettings(guildId);
+      if (JSON.stringify(base.channelGuard) !== JSON.stringify(current.channelGuard)) {
+        await interaction.editReply({
+          content: "⚠️ The channel guard settings changed while waiting. Nothing was saved; run the command again.",
+        });
+        return;
+      }
+    }
+
     if (hasChanges) {
       await settingsManager.saveSettings(guildId, {
-        ...current,
+        ...base,
         channelGuard: updatedGuard,
       });
 
