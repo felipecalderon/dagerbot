@@ -47,13 +47,16 @@ export function registerEventDispatcher(
           console.error("[channelGuardFeature] Error:", err);
         });
 
-        await handleMeme(message, settings.meme).catch((err) => {
+        const memeStands = await handleMeme(message, settings.meme).catch((err) => {
           console.error("[memeFeature] Error:", err);
+          return true;
         });
 
-        await handleMemeReward(message, settings.memeReward, settings.meme, dataLayer.memeRepository).catch((err) => {
-          console.error("[memeRewardFeature] Error:", err);
-        });
+        if (memeStands) {
+          await handleMemeReward(message, settings.memeReward, settings.meme, dataLayer.memeRepository).catch((err) => {
+            console.error("[memeRewardFeature] Error:", err);
+          });
+        }
       }
     }
 

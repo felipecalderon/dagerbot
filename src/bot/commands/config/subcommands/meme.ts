@@ -7,8 +7,10 @@ import {
 } from "discord.js";
 import type { AppSettings, SettingsManager } from "../../../../core/types.js";
 import {
+  MAX_MEME_COOLDOWN_MINUTES,
   MAX_REACT_EMOJIS,
   customEmojiId,
+  formatCooldownMinutes,
   formatMemeSettings,
   getRequiredPermissionChecks,
   parseEmojis,
@@ -61,6 +63,14 @@ export function memeSubcommand(
           .setRequired(false)
           .addChoices({ name: "on", value: "on" }, { name: "off", value: "off" })
       )
+      .addIntegerOption((opt) =>
+        opt
+          .setName("cooldown-minutes")
+          .setDescription("Minutes each member waits between memes (0 = off)")
+          .setRequired(false)
+          .setMinValue(0)
+          .setMaxValue(MAX_MEME_COOLDOWN_MINUTES)
+      )
   );
 
   handlers.set("meme", handleMeme);
@@ -88,7 +98,7 @@ async function validateBotChannelPermissions(
 
   if (checks.checkManageMessages) {
     if (!botMember.permissionsIn(channelId).has(PermissionFlagsBits.ManageMessages)) {
-      return "❌ The bot cannot delete messages in that channel. Media-only won't work.";
+      return "❌ The bot cannot delete messages in that channel. Media-only and the cooldown need it.";
     }
   }
 
@@ -113,7 +123,9 @@ async function handleMeme(
   const randomReact = interaction.options.getString("random-react");
   const emojisRaw = interaction.options.getString("emojis");
   const mediaOnly = interaction.options.getString("media-only");
-  const nothingProvided = !channel && !autoReact && !emojisRaw && !mediaOnly && !randomReact;
+  const cooldownMinutes = interaction.options.getInteger("cooldown-minutes");
+  const nothingProvided =
+    !channel && !autoReact && !emojisRaw && !mediaOnly && !randomReact && cooldownMinutes === null;
 
   if (channel && !interaction.guild?.channels.cache.has(channel.id)) {
     await interaction.reply({
@@ -181,6 +193,7 @@ async function handleMeme(
     effectiveChannelId,
     activatingAutoReact: autoReact === "on",
     activatingMediaOnly: mediaOnly === "on",
+    activatingCooldown: (cooldownMinutes ?? 0) > 0,
   });
 
   // Run bot permission checks if there's a channel to validate against
@@ -229,6 +242,13 @@ async function handleMeme(
     changes.push(`Media-only → ${mediaOnly === "on" ? "✅ on" : "❌ off"}`);
     if (mediaOnly === "on" && !effectiveChannelId) {
       warnings.push("⚠️ No channel configured yet. Set a channel for media-only to work.");
+    }
+  }
+  if (cooldownMinutes !== null) {
+    updated.meme.cooldownMinutes = cooldownMinutes;
+    changes.push(`Cooldown → ${formatCooldownMinutes(cooldownMinutes)}`);
+    if (cooldownMinutes > 0 && !effectiveChannelId) {
+      warnings.push("⚠️ No channel configured yet. Set a channel for the cooldown to work.");
     }
   }
 

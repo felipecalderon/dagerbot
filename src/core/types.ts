@@ -32,6 +32,7 @@ export type MemeSettings = {
   channelId: string;
   autoReact: AutoReactConfig;
   mediaOnly: MediaOnlyConfig;
+  cooldownMinutes: number;
 };
 
 export type MemeRewardSettings = {
