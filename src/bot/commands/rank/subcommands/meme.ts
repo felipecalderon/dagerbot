@@ -3,8 +3,9 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ComponentType,
-  EmbedBuilder,
+  ContainerBuilder,
   MessageFlags,
+  TextDisplayBuilder,
   type ChatInputCommandInteraction,
   type SlashCommandBuilder,
 } from "discord.js";
@@ -22,11 +23,26 @@ type SubcommandHandler = (
   memeRepository: MemeRepository
 ) => Promise<void>;
 
-const buildEmbed = (description: string) =>
-  new EmbedBuilder()
-    .setTitle("🏆 Meme Ranking")
-    .setDescription(description)
-    .setColor(0x5865f2);
+const ACCENT_COLOR = 0x5865f2;
+
+export const buildPanel = (
+  description: string,
+  row?: ActionRowBuilder<ButtonBuilder>
+) => {
+  const container = new ContainerBuilder()
+    .setAccentColor(ACCENT_COLOR)
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(`**🏆 Meme Ranking**\n${description}`)
+    );
+  if (row) container.addActionRowComponents(row);
+
+  return {
+    flags: MessageFlags.IsComponentsV2 as const,
+    components: [container],
+    // Embeds never pinged; a TextDisplay would, so keep the old behavior.
+    allowedMentions: { parse: [] },
+  };
+};
 
 const buildRow = (page: number, totalPages: number) =>
   new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -71,21 +87,23 @@ const handler: SubcommandHandler = async (interaction, memeRepository) => {
   const totalUsers = await memeRepository.getTotalUsers(guildId);
 
   if (totalUsers === 0) {
-    await interaction.reply({
-      embeds: [buildEmbed("No memes registered in this server yet. Be the first!")],
-    });
+    await interaction.reply(
+      buildPanel("No memes registered in this server yet. Be the first!")
+    );
     return;
   }
 
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
   let page = 1;
 
-  const entries = await fetchPage(memeRepository, guildId, page);
+  let entries = await fetchPage(memeRepository, guildId, page);
 
-  const response = await interaction.reply({
-    embeds: [buildEmbed(formatRankPage(entries, page, totalPages))],
-    components: totalPages > 1 ? [buildRow(page, totalPages)] : [],
-  });
+  const response = await interaction.reply(
+    buildPanel(
+      formatRankPage(entries, page, totalPages),
+      totalPages > 1 ? buildRow(page, totalPages) : undefined
+    )
+  );
 
   if (totalPages <= 1) return;
 
@@ -108,18 +126,25 @@ const handler: SubcommandHandler = async (interaction, memeRepository) => {
       // counter agreeing with the message still on screen.
       const pageEntries = await fetchPage(memeRepository, guildId, newPage);
       page = newPage;
+      entries = pageEntries;
 
-      await btn.editReply({
-        embeds: [buildEmbed(formatRankPage(pageEntries, page, totalPages))],
-        components: [buildRow(page, totalPages)],
-      });
+      await btn.editReply(
+        buildPanel(
+          formatRankPage(entries, page, totalPages),
+          buildRow(page, totalPages)
+        )
+      );
     } catch (err) {
       console.error(`[rank] guild=${guildId}: could not turn the page:`, err);
     }
   });
 
+  // Keep the text on screen and drop only the buttons. The message may already
+  // be gone, which must not become an unhandled rejection.
   collector.on("end", async () => {
-    await interaction.editReply({ components: [] }).catch(() => null);
+    await interaction
+      .editReply(buildPanel(formatRankPage(entries, page, totalPages)))
+      .catch(() => null);
   });
 };
 
