@@ -53,7 +53,10 @@ import { createPollCommand } from "./poll/index.js"; // <- add here
 
 // --- Command catalog: add new commands here only ---
 [
-  createConfigCommand(deps.settingsManager),
+  createConfigCommand({
+    settingsManager: deps.settingsManager,
+    channelGuardRepository: deps.dataLayer.channelGuardRepository,
+  }),
   createRankCommand({ memeRepository: deps.dataLayer.memeRepository }),
   createPollCommand(deps.settingsManager), // <- add here
 ].forEach((cmd) => commands.set(cmd.name, cmd));

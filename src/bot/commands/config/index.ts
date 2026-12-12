@@ -36,10 +36,12 @@ function resolveConfigPermission(): ConfigPermission {
   return "Administrator";
 }
 
-export function createConfigCommand(
-  settingsManager: SettingsManager,
-  channelGuardRepository: ChannelGuardRepository
-): BotCommand {
+export function createConfigCommand(deps: {
+  settingsManager: SettingsManager;
+  channelGuardRepository: ChannelGuardRepository;
+}): BotCommand {
+  const { settingsManager, channelGuardRepository } = deps;
+
   const builder = new SlashCommandBuilder()
     .setName("config")
     .setDescription("Manage bot settings")
