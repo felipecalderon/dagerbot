@@ -6,6 +6,8 @@ export const MAX_REACT_EMOJIS = 5;
 
 export const MAX_MEME_COOLDOWN_MINUTES = 60;
 
+export const REPOST_REACTION = "♻️";
+
 export const DEFAULT_REWARD_MESSAGE =
   "🎉 Congratulations {user}! You’ve reached the goal and earned the {role} role.";
 
@@ -17,12 +19,15 @@ export function hasMediaAttachment(contentTypes: (string | null)[]): boolean {
   return countMediaAttachments(contentTypes) > 0;
 }
 
+export function isMediaContentType(type: string | null): boolean {
+  return (
+    type !== null &&
+    MEDIA_MIME_PREFIXES.some((prefix) => type.startsWith(prefix))
+  );
+}
+
 export function countMediaAttachments(contentTypes: (string | null)[]): number {
-  return contentTypes.filter(
-    (type) =>
-      type !== null &&
-      MEDIA_MIME_PREFIXES.some((prefix) => type.startsWith(prefix))
-  ).length;
+  return contentTypes.filter(isMediaContentType).length;
 }
 
 /**
@@ -88,7 +93,6 @@ export function formatMemeCooldownNotice(userId: string, readyAt: number): strin
 
 export type PermissionCheckContext = {
   effectiveChannelId: string | null;
-  activatingAutoReact: boolean;
   activatingMediaOnly: boolean;
   activatingCooldown: boolean;
 };
@@ -104,7 +108,8 @@ export function getRequiredPermissionChecks(
 ): PermissionChecks {
   return {
     checkViewChannel: ctx.effectiveChannelId !== null,
-    checkAddReactions: ctx.activatingAutoReact && ctx.effectiveChannelId !== null,
+    // Repost marking always reacts with the cycle emoji, even with auto-react off.
+    checkAddReactions: ctx.effectiveChannelId !== null,
     checkManageMessages:
       (ctx.activatingMediaOnly || ctx.activatingCooldown) && ctx.effectiveChannelId !== null,
   };
@@ -184,6 +189,46 @@ export function buildRewardMessage(
   return resolveRewardMessage(template)
     .replace("{user}", userMention)
     .replace("{role}", roleMention);
+}
+
+export type MemeRepostDeps = {
+  /** True when the hash was recorded now, false when it was already seen. */
+  claimHash: (hash: string) => Promise<boolean>;
+  react: () => Promise<void>;
+  decrement: () => Promise<void>;
+  onError: (message: string, err: unknown) => void;
+};
+
+/**
+ * Records every attachment hash and, when any was already seen, marks the
+ * message as a repost. Reaction and point failures are logged so a duplicate
+ * still returns true and never earns a point.
+ */
+export async function checkMemeRepost(
+  hashes: string[],
+  deps: MemeRepostDeps
+): Promise<boolean> {
+  let duplicate = false;
+  for (const hash of hashes) {
+    try {
+      if (!(await deps.claimHash(hash))) duplicate = true;
+    } catch (err) {
+      deps.onError("could not claim meme hash", err);
+    }
+  }
+  if (!duplicate) return false;
+
+  try {
+    await deps.react();
+  } catch (err) {
+    deps.onError("could not react to repost", err);
+  }
+  try {
+    await deps.decrement();
+  } catch (err) {
+    deps.onError("could not subtract repost point", err);
+  }
+  return true;
 }
 
 export type RankEntry = {
