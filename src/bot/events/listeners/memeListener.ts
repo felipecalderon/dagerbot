@@ -25,7 +25,7 @@ import {
 const NOTICE_LIFETIME_MS = 15 * 1000;
 
 // A larger video is treated as new instead of delaying reactions and points.
-const MAX_MEME_HASH_BYTES = 15 * 1024 * 1024;
+const MAX_MEME_HASH_BYTES = 20 * 1024 * 1024;
 const MEME_HASH_TIMEOUT_MS = 10_000;
 
 // Kept in memory: a restart lets every member post one meme at once, which is
