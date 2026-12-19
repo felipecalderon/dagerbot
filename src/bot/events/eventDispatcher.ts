@@ -47,7 +47,11 @@ export function registerEventDispatcher(
           console.error("[channelGuardFeature] Error:", err);
         });
 
-        const memeStands = await handleMeme(message, settings.meme).catch((err) => {
+        const memeStands = await handleMeme(
+          message,
+          settings.meme,
+          dataLayer.memeRepository
+        ).catch((err) => {
           console.error("[memeFeature] Error:", err);
           return true;
         });
