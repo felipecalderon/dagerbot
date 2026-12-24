@@ -11,16 +11,7 @@ type MemeDocument = {
   updatedAt: number;
 };
 
-type MemeHashDocument = {
-  guildId: string;
-  hash: string;
-  userId: string;
-  messageId: string;
-  createdAt: number;
-};
-
 const COLLECTION = "meme_counts";
-const HASH_COLLECTION = "meme_hashes";
 
 const memeSchema = new Schema<MemeDocument>(
   {
@@ -59,41 +50,8 @@ const validator = {
   },
 };
 
-const memeHashSchema = new Schema<MemeHashDocument>(
-  {
-    guildId: { type: String, required: true },
-    hash: { type: String, required: true },
-    userId: { type: String, required: true },
-    messageId: { type: String, required: true },
-    createdAt: { type: Number, required: true },
-  },
-  {
-    collection: HASH_COLLECTION,
-    versionKey: false,
-  }
-);
-
-// One record per attachment hash per guild: a second post of the same bytes
-// hits this index and is rejected as a repost.
-memeHashSchema.index({ guildId: 1, hash: 1 }, { unique: true });
-
-const hashValidator = {
-  $jsonSchema: {
-    bsonType: "object",
-    required: ["guildId", "hash", "userId", "messageId", "createdAt"],
-    properties: {
-      guildId: { bsonType: "string" },
-      hash: { bsonType: "string" },
-      userId: { bsonType: "string" },
-      messageId: { bsonType: "string" },
-      createdAt: { bsonType: ["int", "long", "double"] },
-    },
-  },
-};
-
 const DUPLICATE_KEY = 11000;
 const MODEL_NAME = "GuildMemeCount";
-const HASH_MODEL_NAME = "GuildMemeHash";
 
 function rowToMemeCount(row: MemeDocument): MemeCount {
   return {
@@ -117,17 +75,6 @@ export function createMemeRepository(provider: MongoProvider): MemeRepository {
     model: MemeModel,
     collection: COLLECTION,
     validator,
-  });
-
-  const MemeHashModel: Model<MemeHashDocument> =
-    (connection.models[HASH_MODEL_NAME] as Model<MemeHashDocument> | undefined) ??
-    connection.model<MemeHashDocument>(HASH_MODEL_NAME, memeHashSchema);
-
-  const hashReady = createStructureGuard({
-    connection,
-    model: MemeHashModel,
-    collection: HASH_COLLECTION,
-    validator: hashValidator,
   });
 
   // Adding count to $setOnInsert would raise ConflictingUpdateOperators, and it
@@ -168,17 +115,6 @@ export function createMemeRepository(provider: MongoProvider): MemeRepository {
       return rowToMemeCount(row);
     },
 
-    claimHash: async (record) => {
-      await hashReady();
-      try {
-        await MemeHashModel.create(record);
-        return true;
-      } catch (error) {
-        if ((error as { code?: number }).code === DUPLICATE_KEY) return false;
-        throw error;
-      }
-    },
-
     getCount: async (guildId, userId) => {
       await ready();
       const row = (await MemeModel.findOne({ guildId, userId })
@@ -189,7 +125,7 @@ export function createMemeRepository(provider: MongoProvider): MemeRepository {
 
     getTopCounts: async (guildId, limit, offset) => {
       await ready();
-      const rows = (await MemeModel.find({ guildId, count: { $gt: 0 } })
+      const rows = (await MemeModel.find({ guildId })
         .sort({ count: -1, userId: 1 })
         .skip(offset)
         .limit(limit)
@@ -199,7 +135,7 @@ export function createMemeRepository(provider: MongoProvider): MemeRepository {
 
     getTotalUsers: async (guildId) => {
       await ready();
-      return MemeModel.countDocuments({ guildId, count: { $gt: 0 } });
+      return MemeModel.countDocuments({ guildId });
     },
   };
 }
