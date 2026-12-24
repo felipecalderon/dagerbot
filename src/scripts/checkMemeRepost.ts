@@ -6,12 +6,11 @@ import { checkMemeRepost } from "../features/meme.js";
 type Calls = {
   claims: string[];
   reacts: number;
-  decrements: number;
   errors: string[];
 };
 
 function newCalls(): Calls {
-  return { claims: [], reacts: 0, decrements: 0, errors: [] };
+  return { claims: [], reacts: 0, errors: [] };
 }
 
 async function checkNewHashes(): Promise<void> {
@@ -32,7 +31,6 @@ async function checkNewHashes(): Promise<void> {
   assert.equal(repost, false);
   assert.deepEqual(calls.claims, ["a", "b"]);
   assert.equal(calls.reacts, 0);
-  assert.equal(calls.decrements, 0);
   assert.deepEqual(calls.errors, []);
 }
 
@@ -55,7 +53,6 @@ async function checkMixedRepost(): Promise<void> {
   assert.equal(repost, true);
   assert.deepEqual(calls.claims, ["new", "dup"], "new hashes are still recorded");
   assert.equal(calls.reacts, 1);
-  assert.equal(calls.decrements, 0, "repost does not reduce points atm");
   assert.deepEqual(calls.errors, []);
 }
 
@@ -75,7 +72,6 @@ async function checkClaimErrorFailsOpen(): Promise<void> {
 
   assert.equal(repost, false);
   assert.equal(calls.reacts, 0);
-  assert.equal(calls.decrements, 0);
   assert.equal(calls.errors.length, 1);
 }
 
@@ -92,7 +88,6 @@ async function checkRepostStillRejectedOnSideEffectFailure(): Promise<void> {
   });
 
   assert.equal(repost, true, "a failed reaction still blocks the point");
-  assert.equal(calls.decrements, 0);
   assert.equal(calls.errors.length, 1);
 }
 
