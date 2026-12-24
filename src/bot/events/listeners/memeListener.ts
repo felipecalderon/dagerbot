@@ -194,7 +194,6 @@ export async function handleMeme(
       react: async () => {
         await message.react(REPOST_REACTION);
       },
-      decrement: () => memeRepository.decrement(guildId, message.author.id),
       onError: (reason, err) => console.error(`[memeFeature] ${reason}:`, err),
     });
     if (repost) return false;

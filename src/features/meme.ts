@@ -195,14 +195,13 @@ export type MemeRepostDeps = {
   /** True when the hash was recorded now, false when it was already seen. */
   claimHash: (hash: string) => Promise<boolean>;
   react: () => Promise<void>;
-  decrement: () => Promise<void>;
   onError: (message: string, err: unknown) => void;
 };
 
 /**
  * Records every attachment hash and, when any was already seen, marks the
- * message as a repost. Reaction and point failures are logged so a duplicate
- * still returns true and never earns a point.
+ * message as a repost. Reaction failures are logged so a duplicate still
+ * returns true and never earns a point.
  */
 export async function checkMemeRepost(
   hashes: string[],
@@ -222,11 +221,6 @@ export async function checkMemeRepost(
     await deps.react();
   } catch (err) {
     deps.onError("could not react to repost", err);
-  }
-  try {
-    await deps.decrement();
-  } catch (err) {
-    deps.onError("could not subtract repost point", err);
   }
   return true;
 }

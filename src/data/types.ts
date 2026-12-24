@@ -33,7 +33,6 @@ export type MemeHashRecord = {
 
 export type MemeRepository = {
   increment: (guildId: string, userId: string) => Promise<MemeCount>;
-  decrement: (guildId: string, userId: string) => Promise<void>;
   claimHash: (record: MemeHashRecord) => Promise<boolean>;
   getCount: (guildId: string, userId: string) => Promise<number>;
   getTopCounts: (guildId: string, limit: number, offset: number) => Promise<MemeCount[]>;

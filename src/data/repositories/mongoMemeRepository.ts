@@ -168,15 +168,6 @@ export function createMemeRepository(provider: MongoProvider): MemeRepository {
       return rowToMemeCount(row);
     },
 
-    decrement: async (guildId, userId) => {
-      await ready();
-      const now = Date.now();
-      await MemeModel.updateOne(
-        { guildId, userId, count: { $gt: 0 } },
-        { $inc: { count: -1 }, $set: { updatedAt: now } }
-      );
-    },
-
     claimHash: async (record) => {
       await hashReady();
       try {
