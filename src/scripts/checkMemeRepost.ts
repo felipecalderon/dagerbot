@@ -24,9 +24,6 @@ async function checkNewHashes(): Promise<void> {
     react: async () => {
       calls.reacts += 1;
     },
-    decrement: async () => {
-      calls.decrements += 1;
-    },
     onError: (message) => {
       calls.errors.push(message);
     },
@@ -50,9 +47,6 @@ async function checkMixedRepost(): Promise<void> {
     react: async () => {
       calls.reacts += 1;
     },
-    decrement: async () => {
-      calls.decrements += 1;
-    },
     onError: (message) => {
       calls.errors.push(message);
     },
@@ -61,7 +55,7 @@ async function checkMixedRepost(): Promise<void> {
   assert.equal(repost, true);
   assert.deepEqual(calls.claims, ["new", "dup"], "new hashes are still recorded");
   assert.equal(calls.reacts, 1);
-  assert.equal(calls.decrements, 1);
+  assert.equal(calls.decrements, 0, "repost does not reduce points atm");
   assert.deepEqual(calls.errors, []);
 }
 
@@ -73,9 +67,6 @@ async function checkClaimErrorFailsOpen(): Promise<void> {
     },
     react: async () => {
       calls.reacts += 1;
-    },
-    decrement: async () => {
-      calls.decrements += 1;
     },
     onError: (message) => {
       calls.errors.push(message);
@@ -95,18 +86,14 @@ async function checkRepostStillRejectedOnSideEffectFailure(): Promise<void> {
     react: async () => {
       throw new Error("missing permission");
     },
-    decrement: async () => {
-      calls.decrements += 1;
-      throw new Error("db down");
-    },
     onError: (message) => {
       calls.errors.push(message);
     },
   });
 
-  assert.equal(repost, true, "a failed reaction or decrement still blocks the point");
-  assert.equal(calls.decrements, 1, "decrement still runs after react fails");
-  assert.equal(calls.errors.length, 2);
+  assert.equal(repost, true, "a failed reaction still blocks the point");
+  assert.equal(calls.decrements, 0);
+  assert.equal(calls.errors.length, 1);
 }
 
 async function main(): Promise<void> {

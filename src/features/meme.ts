@@ -195,7 +195,7 @@ export type MemeRepostDeps = {
   /** True when the hash was recorded now, false when it was already seen. */
   claimHash: (hash: string) => Promise<boolean>;
   react: () => Promise<void>;
-  decrement: () => Promise<void>;
+  /*decrement: () => Promise<void>; commented to not reduce point to user atm. */
   onError: (message: string, err: unknown) => void;
 };
 
@@ -224,7 +224,7 @@ export async function checkMemeRepost(
     deps.onError("could not react to repost", err);
   }
   try {
-    await deps.decrement();
+    /*nothing await deps.decrement();*/
   } catch (err) {
     deps.onError("could not subtract repost point", err);
   }
