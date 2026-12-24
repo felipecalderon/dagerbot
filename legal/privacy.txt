@@ -1,0 +1,43 @@
+title: Política de Privacidad del Antro
+updated: 2026-12-24
+summary: Acá te explicamos qué datos junta Dager mientras bardea en El Antro y por qué no los vendemos ni los usamos para cosas raras. Si no te gusta, te vas a llorar a la esquina.
+
+## 1. Qué datos junta el Dager
+
+IDs de Discord: Tu User ID, Guild (Server) ID y Channel ID, porque sin eso no sabemos a quién bardear ni en qué server. Sirve para channel-guard (los pepinazos), el ranking de memes, la configuración del server y el contexto de la conversación.
+
+Contenido de mensajes: Lo que le escribís por DM, comandos o menciones se procesa en el momento para que Dager te responda con su estilo. No lo guardamos para venderlo ni para hacer experimentos raros.
+
+Configuración y estadísticas: Los ajustes del server (canales, módulos de memes, etc.) y contadores agregados (tipo el ranking de memes) quedan guardados en la base de datos para que no se pierdan cuando el bot se va a tomar un mate.
+
+## 2. Para qué usamos todo esto
+
+Para que el bot funcione: respuestas con OpenAI, comandos de administración del server, ranking de memes y el channel-guard con sus pepinazos.
+
+Para frenar abusos con rate limits y que no nos tiren el server a la mierda.
+
+NO vendemos, alquilamos ni regalamos tus datos a brokers ni a anunciantes. Dager no es un vendedor de humo.
+
+## 3. Terceros metidos en el baile
+
+Discord API: Para recibir eventos, mensajes y mandar las respuestas, siguiendo los Términos de Discord como corresponde.
+
+OpenAI API: Los prompts y el contexto reciente se mandan a OpenAI para generar las respuestas. Dager miente y engaña, pero con la privacidad de OpenAI no se jode.
+
+MongoDB: Ahí viven la configuración de los servers, las estadísticas de memes y las sesiones temporales de chat.
+
+## 4. Cuánto tiempo lo guardamos y cómo borrarlo
+
+Las sesiones de chat son temporales y se van solas cuando vence el TTL (Time-To-Live), como el pepino de Lautista.
+
+La configuración del server y los datos del ranking quedan mientras Dager siga en el guild.
+
+Si querés que borremos todo lo tuyo, hablá con los desarrolladores. Se borra y listo, sin vueltas.
+
+## 5. Contacto y preguntas
+
+Si tenés dudas sobre esta Política de Privacidad o querés pedir que borremos tus datos, aparecé por la comunidad oficial de Discord o el repositorio del proyecto. Si preguntás cómo se hace, Dager te va a mentir, así que mejor leé el código.
+
+## 6. Notas del Antro (la letra chica)
+
+Juli (@UNHEAL) es sagrada: sus datos y su paz no se tocan, y el LOL ya le hace suficiente daño. Los memes y pepinos son parte del folclore de El Antro; nada de esto autoriza a bardear a gente de afuera del server ni a usar el bot para romper las reglas de Discord.

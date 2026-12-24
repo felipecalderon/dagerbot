@@ -41,6 +41,12 @@ function defaultSettings(): AppSettings {
       ignoredRoleIds: [],
       deleteMessageSeconds: DEFAULT_PURGE_SECONDS,
     },
+    github: {
+      enabled: false,
+      channelId: "",
+      repo: "",
+      events: { push: true, pullRequest: true, issues: true, issueComment: true },
+    },
   };
 }
 

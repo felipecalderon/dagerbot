@@ -12,6 +12,7 @@ import { showSubcommand } from "./subcommands/show.js";
 import { memeSubcommand } from "./subcommands/meme.js";
 import { memeRewardSubcommand } from "./subcommands/memeReward.js";
 import { channelGuardSubcommand } from "./subcommands/channelGuard.js";
+import { githubSubcommand } from "./subcommands/github.js";
 
 type SubcommandHandler = (
   interaction: ChatInputCommandInteraction,
@@ -55,6 +56,7 @@ export function createConfigCommand(deps: {
   memeSubcommand(builder, subcommands);
   memeRewardSubcommand(builder, subcommands);
   channelGuardSubcommand(builder, subcommands, channelGuardRepository);
+  githubSubcommand(builder, subcommands);
 
   return {
     name: "config",
