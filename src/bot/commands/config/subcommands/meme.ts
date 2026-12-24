@@ -92,7 +92,7 @@ async function validateBotChannelPermissions(
 
   if (checks.checkAddReactions) {
     if (!botMember.permissionsIn(channelId).has(PermissionFlagsBits.AddReactions)) {
-      return "❌ The bot cannot add reactions in that channel. Auto-react and repost marking won't work.";
+      return "❌ The bot cannot add reactions in that channel. Auto-react won't work.";
     }
   }
 
@@ -191,6 +191,7 @@ async function handleMeme(
   // Determine which permission checks are needed based on what's being activated
   const checks = getRequiredPermissionChecks({
     effectiveChannelId,
+    activatingAutoReact: autoReact === "on",
     activatingMediaOnly: mediaOnly === "on",
     activatingCooldown: (cooldownMinutes ?? 0) > 0,
   });

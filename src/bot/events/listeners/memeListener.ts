@@ -1,16 +1,12 @@
-import { createHash } from "node:crypto";
 import type { Message } from "discord.js";
 import type { MemeSettings, MemeRewardSettings } from "../../../core/types.js";
 import type { MemeRepository } from "../../../data/types.js";
 import {
   MAX_MEME_COOLDOWN_MINUTES,
-  REPOST_REACTION,
-  checkMemeRepost,
   countMediaAttachments,
   formatMemeCooldownNotice,
   formatOneMemePerMessageNotice,
   hasMediaAttachment,
-  isMediaContentType,
   judgeMemeCooldown,
   memeNoticeAction,
   resolveMemeCooldownMinutes,
@@ -23,10 +19,6 @@ import {
 
 // Long enough to read it, short enough not to linger in the channel.
 const NOTICE_LIFETIME_MS = 15 * 1000;
-
-// A larger video is treated as new instead of delaying reactions and points.
-const MAX_MEME_HASH_BYTES = 20 * 1024 * 1024;
-const MEME_HASH_TIMEOUT_MS = 10_000;
 
 // Kept in memory: a restart lets every member post one meme at once, which is
 // a small price for not touching the database on every message.
@@ -108,62 +100,11 @@ async function passesCooldown(
   return false;
 }
 
-async function hashAttachment(url: string): Promise<string | null> {
-  try {
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(MEME_HASH_TIMEOUT_MS),
-    });
-    if (!response.ok || !response.body) {
-      if (response.body) await response.body.cancel().catch(() => undefined);
-      console.error(
-        `[memeFeature] could not download attachment for hashing: HTTP ${response.status}`
-      );
-      return null;
-    }
-
-    const hash = createHash("sha256");
-    let bytes = 0;
-    const reader = response.body.getReader();
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > MAX_MEME_HASH_BYTES) {
-        await reader.cancel().catch(() => undefined);
-        console.error("[memeFeature] attachment too large to hash");
-        return null;
-      }
-      hash.update(value);
-    }
-    return hash.digest("hex");
-  } catch (err) {
-    console.error("[memeFeature] could not hash attachment:", err);
-    return null;
-  }
-}
-
-async function hashMemeAttachments(message: Message): Promise<string[]> {
-  const hashes = new Set<string>();
-  for (const attachment of message.attachments.values()) {
-    if (!isMediaContentType(attachment.contentType)) continue;
-    if (attachment.size > MAX_MEME_HASH_BYTES) {
-      console.error(
-        `[memeFeature] attachment too large to hash (${attachment.size} bytes)`
-      );
-      continue;
-    }
-    const hash = await hashAttachment(attachment.url);
-    if (hash) hashes.add(hash);
-  }
-  return [...hashes];
-}
-
-// Returns false when the cooldown held the meme back or the meme is a repost,
-// so the reward does not count a message that should not earn a point.
+// Returns false only when the cooldown held the meme back, so the reward does
+// not count a meme that is no longer there.
 export async function handleMeme(
   message: Message,
-  config: MemeSettings,
-  memeRepository: MemeRepository
+  config: MemeSettings
 ): Promise<boolean> {
   if (!config.channelId || message.channelId !== config.channelId) return true;
 
@@ -176,27 +117,6 @@ export async function handleMeme(
     !(await passesCooldown(message, resolveMemeCooldownMinutes(config.cooldownMinutes), mediaCount))
   ) {
     return false;
-  }
-
-  const guildId = message.guildId;
-  if (hasMedia && guildId) {
-    const hashes = await hashMemeAttachments(message);
-    const now = Date.now();
-    const repost = await checkMemeRepost(hashes, {
-      claimHash: (hash) =>
-        memeRepository.claimHash({
-          guildId,
-          hash,
-          userId: message.author.id,
-          messageId: message.id,
-          createdAt: now,
-        }),
-      react: async () => {
-        await message.react(REPOST_REACTION);
-      },
-      onError: (reason, err) => console.error(`[memeFeature] ${reason}:`, err),
-    });
-    if (repost) return false;
   }
 
   if (config.autoReact.enabled && hasMedia) {
