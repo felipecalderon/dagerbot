@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 interface LegalSection {
   title: string;
   paragraphs: string[];
@@ -10,102 +13,76 @@ export interface LegalDocument {
   sections: LegalSection[];
 }
 
-export const PRIVACY_POLICY: LegalDocument = {
-  title: "Privacy Policy",
-  lastUpdated: "2026-10-27",
-  summary:
-    "This Privacy Policy explains how DagerBot collects, uses, and safeguards information when you interact with our Discord bot and associated HTTP services.",
-  sections: [
-    {
-      title: "1. Information We Collect",
-      paragraphs: [
-        "Discord Identifiers: We may process your Discord User ID, Guild (Server) ID, and Channel ID to provide features such as channel guarding, meme ranking, server configuration, and conversational context.",
-        "Message Content: Content of messages sent directly to DagerBot via Direct Messages (DMs), command invocations, or channel mentions is processed in real time to generate responses.",
-        "Configuration and Statistics: Server-specific settings (e.g., allowed channels, meme modules) and aggregate usage counters (e.g., meme leaderboard statistics) are stored persistently in our database.",
-      ],
-    },
-    {
-      title: "2. How We Use Information",
-      paragraphs: [
-        "To deliver core bot functionality, including generating AI chat completions, handling server administration commands, and maintaining community leaderboard features.",
-        "To enforce rate limits and prevent abuse of the service.",
-        "We do NOT sell, rent, or trade your personal data with third-party data brokers or advertisers.",
-      ],
-    },
-    {
-      title: "3. Third-Party Services",
-      paragraphs: [
-        "Discord API: For receiving events, messages, and dispatching bot responses in compliance with Discord Developer Terms of Service.",
-        "OpenAI API: Message prompts and recent conversation context are forwarded to OpenAI to generate AI chat completions in accordance with OpenAI's API privacy standards.",
-        "MongoDB Database: Used for persisting server configuration data, ranking statistics, and temporary chat session state.",
-      ],
-    },
-    {
-      title: "4. Data Retention and Deletion",
-      paragraphs: [
-        "Chat history sessions are temporary and expire automatically based on configured TTL (Time-To-Live).",
-        "Server configuration and ranking data remain stored as long as DagerBot is active in the respective guild.",
-        "Users and server administrators can request complete deletion of their stored data at any time by contacting the bot developers.",
-      ],
-    },
-    {
-      title: "5. Contact & Inquiries",
-      paragraphs: [
-        "If you have questions regarding this Privacy Policy or wish to request data removal, please reach out via our official Discord community or project repository.",
-      ],
-    },
-  ],
-};
+export function parseLegalDocument(source: string): LegalDocument {
+  const metadata: Record<string, string> = {};
+  const sections: LegalSection[] = [];
+  let sectionTitle: string | null = null;
+  let paragraphs: string[] = [];
+  let paragraphLines: string[] = [];
 
-export const TERMS_OF_SERVICE: LegalDocument = {
-  title: "Terms of Service",
-  lastUpdated: "2026-10-27",
-  summary:
-    "By adding, configuring, or interacting with DagerBot on Discord, you agree to be bound by these Terms of Service.",
-  sections: [
-    {
-      title: "1. Acceptance of Terms",
-      paragraphs: [
-        "By accessing or using DagerBot, you acknowledge that you have read, understood, and agree to adhere to these Terms of Service as well as Discord's Terms of Service and Community Guidelines.",
-        "If you do not agree to these terms, please remove the bot from your Discord server and discontinue use.",
-      ],
-    },
-    {
-      title: "2. Acceptable Use",
-      paragraphs: [
-        "You agree not to use DagerBot to generate, distribute, or facilitate harmful, illegal, abusive, harassing, or hateful content.",
-        "You agree not to attempt to reverse engineer, bypass rate limits, spam, exploit security vulnerabilities, or overload the bot infrastructure.",
-        "Server administrators are responsible for managing bot permissions and ensuring proper usage within their respective communities.",
-      ],
-    },
-    {
-      title: "3. AI Output Disclaimer",
-      paragraphs: [
-        "DagerBot uses large language models (OpenAI) to generate conversational responses. Outputs may occasionally be inaccurate, satirical, fictional, or incomplete.",
-        "AI responses do not constitute professional, legal, medical, or financial advice. The developers assume no responsibility for actions taken based on bot outputs.",
-      ],
-    },
-    {
-      title: "4. Availability & Termination",
-      paragraphs: [
-        "DagerBot is provided on an 'as is' and 'as available' basis without warranties of any kind.",
-        "We reserve the right to modify, suspend, or terminate access to the bot for any user, channel, or server at our discretion, particularly in cases of abuse or policy violations.",
-      ],
-    },
-    {
-      title: "5. Limitation of Liability",
-      paragraphs: [
-        "To the maximum extent permitted by applicable law, DagerBot developers and maintainers shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of or inability to use the service.",
-      ],
-    },
-    {
-      title: "6. Changes to Terms",
-      paragraphs: [
-        "We may update these Terms of Service periodically. Continued use of DagerBot after any modifications constitutes acceptance of the updated terms.",
-      ],
-    },
-  ],
-};
+  const flushParagraph = () => {
+    const text = paragraphLines.join(" ").trim();
+    if (text) paragraphs.push(text);
+    paragraphLines = [];
+  };
+
+  const flushSection = () => {
+    flushParagraph();
+    if (sectionTitle !== null) sections.push({ title: sectionTitle, paragraphs });
+    sectionTitle = null;
+    paragraphs = [];
+  };
+
+  for (const rawLine of source.replace(/\r\n?/g, "\n").split("\n")) {
+    const line = rawLine.trim();
+    if (line.startsWith("## ")) {
+      flushSection();
+      sectionTitle = line.slice(3).trim();
+      continue;
+    }
+
+    if (sectionTitle === null) {
+      if (!line) continue;
+      const match = /^(title|updated|summary):\s*(.*)$/i.exec(line);
+      if (!match) throw new Error(`Invalid legal document line: ${line}`);
+      metadata[match[1].toLowerCase()] = match[2].trim();
+      continue;
+    }
+
+    if (!line) {
+      flushParagraph();
+      continue;
+    }
+    paragraphLines.push(line);
+  }
+  flushSection();
+
+  const title = metadata.title;
+  const lastUpdated = metadata.updated;
+  const summary = metadata.summary;
+  if (!title || !lastUpdated || !summary) {
+    throw new Error("Legal document needs title, updated and summary lines.");
+  }
+  if (sections.length === 0) {
+    throw new Error("Legal document needs at least one '## ' section.");
+  }
+
+  return { title, lastUpdated, summary, sections };
+}
+
+const LEGAL_DIR = resolve(process.cwd(), "legal");
+
+function loadLegalDocument(fileName: string): LegalDocument {
+  return parseLegalDocument(readFileSync(resolve(LEGAL_DIR, fileName), "utf8"));
+}
+
+export function loadPrivacyPolicy(): LegalDocument {
+  return loadLegalDocument("privacy.txt");
+}
+
+export function loadTermsOfService(): LegalDocument {
+  return loadLegalDocument("terms.txt");
+}
 
 function renderLegalHtml(doc: LegalDocument, currentPath: "/privacy" | "/terms"): string {
   const isPrivacy = currentPath === "/privacy";
@@ -274,9 +251,9 @@ function escapeHtml(str: string): string {
 }
 
 export function renderPrivacyPolicyHtml(): string {
-  return renderLegalHtml(PRIVACY_POLICY, "/privacy");
+  return renderLegalHtml(loadPrivacyPolicy(), "/privacy");
 }
 
 export function renderTermsOfServiceHtml(): string {
-  return renderLegalHtml(TERMS_OF_SERVICE, "/terms");
+  return renderLegalHtml(loadTermsOfService(), "/terms");
 }

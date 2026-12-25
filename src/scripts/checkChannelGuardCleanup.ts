@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import type { Guild, GuildTextBasedChannel } from "discord.js";
-import { purgeStaleMessages } from "../bot/events/listeners/channelGuardCleanup.js";
+import { purgeStaleMessages } from "../bot/scheduled/channelGuardCleanup.js";
 import { retireCucumberPanel } from "../bot/views/channelGuardPanel.js";
 import type { ChannelGuardRepository } from "../data/types.js";
 import {

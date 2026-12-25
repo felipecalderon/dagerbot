@@ -176,8 +176,8 @@ it stays next to that file, like the `/rank meme` ranking. If several use it, it
 channel guard panel, which the `/config` subcommand, the ban listener, the cleanup and the
 bot's startup all post or update.
 
-Periodic work, like the channel guard cleanup, also lives under `src/bot/` next to its feature
-for now; when a second one appears, both move to their own folder.
+Periodic work lives in `src/bot/scheduled/`, such as the channel guard cleanup. A new periodic
+job goes there too.
 
 ---
 

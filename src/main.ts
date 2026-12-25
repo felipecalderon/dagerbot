@@ -29,13 +29,17 @@ async function main() {
     allowSession,
   });
 
-  const app = buildApp();
+  let discordClient: Awaited<ReturnType<typeof startDiscordBot>> = null;
+  const app = buildApp({
+    getClient: () => discordClient,
+    settingsManager,
+  });
 
   await app.listen({ port: config.port, host: "0.0.0.0" });
   app.log.info(`HTTP listening on port ${config.port}`);
 
   try {
-    await startDiscordBot({ chatService, settingsManager, dataLayer });
+    discordClient = await startDiscordBot({ chatService, settingsManager, dataLayer });
   } catch (err) {
     console.error("[discord] Failed to start Discord bot:", err);
   }

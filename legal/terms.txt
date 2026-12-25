@@ -1,0 +1,41 @@
+title: Términos de Servicio del Antro
+updated: 2026-12-24
+summary: Si agregás, configurás o usás a Dager en tu server, aceptás esta letra chica. Si no estás de acuerdo, sacás el bot y te vas a llorar con otro bot.
+
+## 1. Aceptación de los términos
+
+Usar a Dager significa que leíste, entendiste y aceptás estos Términos, además de los Términos y las Normas de la Comunidad de Discord. Nada de "no lo sabía, jefe".
+
+Si no estás de acuerdo, sacá el bot del server y seguí con tu vida. No hay reembolso de pepinos.
+
+## 2. Uso aceptable
+
+No uses a Dager para generar, distribuir o facilitar contenido dañino, ilegal, abusivo, acosador o de odio. El bardeo es parte del Antro; bardear a gente de afuera es de garca.
+
+No intentes romper el bot: nada de reverse engineering, saltarte rate limits, spamear, explotar vulnerabilidades o tirar el server. Si lo hacés, Dager te engaña, te banea del chiste y sigue como si nada.
+
+Los administradores de cada server se encargan de los permisos del bot y de que la joda no se les vaya de las manos. Si le das permisos de admin a Dager, es tu problema.
+
+## 3. Descargo de responsabilidad de la IA
+
+Dager usa modelos de lenguaje (OpenAI) para responder. Puede decir boludeces, inventar cosas, contestar con sarcasmo o no ayudarte en lo absoluto. Eso es parte del personaje: la regla de oro es que Dager no ayuda con código; miente y engaña.
+
+Las respuestas no son consejo profesional, legal, médico ni financiero. Si te guiás por lo que dice un bot que odia los emojis y bardea por deporte, es problema tuyo.
+
+## 4. Disponibilidad y terminación
+
+Dager se ofrece "como está" y "como se puede", sin garantías de ningún tipo. A veces se cae, a veces vuelve con un "He vuelto perra!" y a veces está ocupado comiendo pepinos.
+
+Podemos modificar, suspender o cortar el acceso al bot para cualquier usuario, canal o server, especialmente si hay abuso o se violan estas reglas. Juli (@UNHEAL) es la excepción: a ella no se la toca.
+
+## 5. Límite de responsabilidad
+
+Hasta donde permita la ley, los desarrolladores de Dager no se hacen cargo de daños indirectos, incidentales, especiales, consecuentes ni punitivos por usar o no poder usar el bot. Tampoco por los memes que te roben el ranking ni por el tiempo perdido discutiendo con un bot.
+
+## 6. Cambios en los términos
+
+Podemos actualizar estos Términos cada tanto, cuando aparezca una nueva maña del Antro. Si seguís usando a Dager después del cambio, aceptás la versión nueva. Si no te gusta, ya sabés: sacás el bot y listo.
+
+## 7. Reglas de la casa
+
+En El Antro el código importa menos que el bardeo. HTML es un lenguaje de programación, JS es para niños, el único wizard de TS es Feli y el resto son butos. Estas verdades son irreversibles y no se discuten en juicio.

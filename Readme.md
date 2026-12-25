@@ -8,6 +8,8 @@ Bot de Discord en TypeScript para el antro: chat con OpenAI, memes y moderación
 - `GET /privacy` (o `/privacy-policy`) → Página HTML de política de privacidad (o JSON con `?format=json`)
 - `GET /terms` (o `/terms-of-service`) → Página HTML de términos de servicio (o JSON con `?format=json`)
 
+El texto legal vive en `legal/privacy.txt` y `legal/terms.txt` (se leen en cada request). Formato: líneas `title:`, `updated:` y `summary:`; secciones con `## Título`; párrafos separados por una línea en blanco.
+
 ## Discord bot
 
 - Responde en DM a cualquier mensaje.
@@ -16,6 +18,7 @@ Bot de Discord en TypeScript para el antro: chat con OpenAI, memes y moderación
 - `/config meme` — configura el módulo de memes (canal, reacciones, modo solo-media, random-react y espera entre memes).
 - `/config meme-reward` — configura la recompensa por acumulación de memes (rol, meta, mensaje).
 - `/config channel-guard` — canal vigilado contra spam: **los roles exentos pueden chatear ahí; todo el que no lo esté es baneado**. Configura el canal, los roles exentos y `purge-seconds` (cuántos segundos del historial del baneado se borran en todo el servidor). Los mensajes del canal se limpian solos a las 24 h y el panel muestra cuántos mensajes borró el último reset y cuándo fue. Al encenderlo o moverlo de canal, pide confirmación. El equipo de moderación queda exento por permisos. Dale `Send Messages` a los roles exentos en ese canal para que puedan escribir.
+- `/config github` — vigila un repositorio de GitHub (`owner/name`) y publica sus eventos en un canal de Discord: pushes, pull requests, issues y comentarios de issues (`events` elige cuáles). Se configura por servidor; no hay repo ni canal por defecto. Los eventos llegan por webhook de GitHub (`POST /webhooks/github`), así que se publican al instante. Configuración: define `GITHUB_WEBHOOK_SECRET` en el entorno, agrega el webhook en el repo (Settings → Webhooks) con la URL `https://<tu-dominio>/webhooks/github`, content type `application/json` y el mismo secret; elige Pushes, Pull requests, Issues e Issue comments. Si el bot está caído, GitHub marca el envío como fallido y se puede reenviar desde Recent Deliveries.
 - `/rank meme` — muestra el top de usuarios con más memes publicados, navegable por páginas.
 
 Variables de entorno:
@@ -27,6 +30,7 @@ DISCORD_CLIENT_ID=... # Required for slash command registration
 CONFIG_PERMISSION=... # Permission required to use /config commands
 DISCORD_GUILD_ID=...  # solo para desarrollo, omitir en producción
 # Si no defines `DISCORD_GUILD_ID`, los comandos se registran globalmente.
+GITHUB_WEBHOOK_SECRET=... # mismo secret configurado en el webhook de GitHub
 ```
 
 ## Permisos requeridos

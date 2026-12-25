@@ -9,6 +9,7 @@ import {
   formatMemeSettings,
   formatMemeRewardSettings,
 } from "../../../../features/meme.js";
+import { formatGithubSettings } from "../../../../features/github.js";
 
 type SubcommandMap = Map<
   string,
@@ -38,7 +39,8 @@ async function handleShow(
     return;
   }
 
-  const { meme, memeReward, channelGuard } = await settingsManager.getSettings(interaction.guildId);
+  const { meme, memeReward, channelGuard, github } =
+    await settingsManager.getSettings(interaction.guildId);
 
   await interaction.reply({
     content: [
@@ -52,6 +54,9 @@ async function handleShow(
       ``,
       `🛡️ **channel-guard** — trap channel: everyone who posts there is banned`,
       ...formatChannelGuardSettings(channelGuard),
+      ``,
+      `🐙 **github** — watch a repo and post its events`,
+      ...formatGithubSettings(github),
     ].join("\n"),
     flags: MessageFlags.Ephemeral,
   });

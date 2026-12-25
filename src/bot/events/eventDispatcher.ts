@@ -5,7 +5,7 @@ import type { ChatService } from "../../features/chat.js";
 import { handleMeme, handleMemeReward } from "./listeners/memeListener.js";
 import { handleChatAi } from "./listeners/chatAiListener.js";
 import { handleChannelGuard } from "./listeners/channelGuardListener.js";
-import { startChannelGuardCleanup } from "./listeners/channelGuardCleanup.js";
+import { startChannelGuardCleanup } from "../scheduled/channelGuardCleanup.js";
 import { syncCucumberPanel } from "../views/channelGuardPanel.js";
 
 export function registerEventDispatcher(
