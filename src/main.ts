@@ -33,6 +33,7 @@ async function main() {
   const app = buildApp({
     getClient: () => discordClient,
     settingsManager,
+    githubDeliveryRepository: dataLayer.githubDeliveryRepository,
   });
 
   await app.listen({ port: config.port, host: "0.0.0.0" });

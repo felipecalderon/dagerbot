@@ -1,6 +1,7 @@
 import type { Client } from "discord.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { SettingsManager } from "../../core/types.js";
+import type { GithubDeliveryRepository } from "../../data/types.js";
 import { verifyGithubSignature } from "../../features/github.js";
 import { notifyGithubWebhook } from "../../bot/githubNotifier.js";
 
@@ -11,9 +12,10 @@ function headerValue(value: string | string[] | undefined): string | undefined {
 export function createGithubWebhookController(deps: {
   getClient: () => Client | null;
   settingsManager: SettingsManager;
+  githubDeliveryRepository: GithubDeliveryRepository;
   secret: string;
 }) {
-  const { getClient, settingsManager, secret } = deps;
+  const { getClient, settingsManager, githubDeliveryRepository, secret } = deps;
 
   async function handleWebhook(request: FastifyRequest, reply: FastifyReply) {
     if (!secret) {
@@ -55,8 +57,23 @@ export function createGithubWebhookController(deps: {
       return;
     }
 
-    const deliveryId = headerValue(request.headers["x-github-delivery"]) ?? null;
+    const deliveryId = headerValue(request.headers["x-github-delivery"]);
+    if (!deliveryId) {
+      reply.code(400).send({ error: "Missing delivery ID" });
+      return;
+    }
+
+    let claimed: boolean;
+    try {
+      claimed = await githubDeliveryRepository.claim(deliveryId);
+    } catch (err) {
+      request.log.error({ err, deliveryId }, "[github] could not claim delivery");
+      reply.code(503).send({ error: "Webhook storage unavailable" });
+      return;
+    }
+
     reply.code(200).send({ ok: true });
+    if (!claimed) return;
 
     void notifyGithubWebhook({
       client,
@@ -65,7 +82,7 @@ export function createGithubWebhookController(deps: {
       payload: parsed as Record<string, unknown>,
       deliveryId,
     }).catch((err) => {
-      console.error(`[github] delivery=${deliveryId ?? "none"}: dispatch failed:`, err);
+      console.error(`[github] delivery=${deliveryId}: dispatch failed:`, err);
     });
   }
 

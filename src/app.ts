@@ -1,6 +1,7 @@
 import fastify from "fastify";
 import type { Client } from "discord.js";
 import type { SettingsManager } from "./core/types.js";
+import type { GithubDeliveryRepository } from "./data/types.js";
 import { createLegalController } from "./http/controllers/legalController.js";
 import { registerLegalRoutes } from "./http/routes/legalRoutes.js";
 import { createGithubWebhookController } from "./http/controllers/githubWebhookController.js";
@@ -9,6 +10,7 @@ import { registerGithubWebhookRoutes } from "./http/routes/githubWebhookRoutes.j
 export function buildApp(options: {
   getClient: () => Client | null;
   settingsManager: SettingsManager;
+  githubDeliveryRepository: GithubDeliveryRepository;
 }) {
   const app = fastify({ logger: true });
 
@@ -24,6 +26,7 @@ export function buildApp(options: {
   const githubWebhookController = createGithubWebhookController({
     getClient: options.getClient,
     settingsManager: options.settingsManager,
+    githubDeliveryRepository: options.githubDeliveryRepository,
     secret,
   });
   registerGithubWebhookRoutes({ app, controller: githubWebhookController });
