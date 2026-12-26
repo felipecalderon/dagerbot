@@ -27,12 +27,25 @@ async function waitForSends(sent: unknown[], count: number): Promise<void> {
   throw new Error(`timed out waiting for ${count} sends, got ${sent.length}`);
 }
 
+async function waitForCondition(
+  check: () => boolean,
+  label: string
+): Promise<void> {
+  for (let i = 0; i < 100; i += 1) {
+    if (check()) return;
+    await sleep(10);
+  }
+  throw new Error(`timed out waiting for ${label}`);
+}
+
 async function main(): Promise<void> {
   const sent: unknown[] = [];
+  let failSend = false;
   const fakeChannel = {
     isTextBased: () => true,
     isSendable: () => true,
     send: async (payload: unknown) => {
+      if (failSend) throw new Error("discord down");
       sent.push(payload);
     },
   };
@@ -55,6 +68,7 @@ async function main(): Promise<void> {
   } as unknown as SettingsManager;
 
   const seen = new Set<string>();
+  const released: string[] = [];
   let failClaim = false;
   const githubDeliveryRepository = {
     claim: async (deliveryId: string) => {
@@ -62,6 +76,10 @@ async function main(): Promise<void> {
       if (seen.has(deliveryId)) return false;
       seen.add(deliveryId);
       return true;
+    },
+    release: async (deliveryId: string) => {
+      seen.delete(deliveryId);
+      released.push(deliveryId);
     },
   };
 
@@ -139,7 +157,40 @@ async function main(): Promise<void> {
   assert.equal(sent.length, 4, "a storage error sends nothing");
   failClaim = false;
 
+  failSend = true;
+  assert.equal((await post("push", "send-fail", body, sign(body))).statusCode, 200);
+  await waitForCondition(
+    () => released.includes("send-fail"),
+    "failed send to release the delivery"
+  );
+  assert.equal(sent.length, 4);
+  failSend = false;
+
+  assert.equal((await post("push", "send-fail", body, sign(body))).statusCode, 200);
+  await waitForSends(sent, 5);
+  assert.equal(sent.length, 5, "a released delivery can be redelivered");
+
   await app.close();
+
+  const disabled = fastify({ logger: false });
+  registerGithubWebhookRoutes({
+    app: disabled,
+    controller: createGithubWebhookController({
+      getClient: () => fakeClient,
+      settingsManager,
+      githubDeliveryRepository,
+      secret: "",
+    }),
+  });
+  const disabledResponse = await disabled.inject({
+    method: "POST",
+    url: "/webhooks/github",
+    headers: { "content-type": "application/json" },
+    payload: "{}",
+  });
+  assert.equal(disabledResponse.statusCode, 503);
+  await disabled.close();
+
   console.log("github webhook checks passed");
 }
 

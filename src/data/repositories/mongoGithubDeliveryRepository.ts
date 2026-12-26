@@ -69,5 +69,9 @@ export function createGithubDeliveryRepository(
         throw error;
       }
     },
+    release: async (deliveryId) => {
+      await ready();
+      await GithubDeliveryModel.deleteOne({ deliveryId });
+    },
   };
 }

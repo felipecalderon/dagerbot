@@ -75,15 +75,28 @@ export function createGithubWebhookController(deps: {
     reply.code(200).send({ ok: true });
     if (!claimed) return;
 
+    const releaseDelivery = async () => {
+      try {
+        await githubDeliveryRepository.release(deliveryId);
+      } catch (err) {
+        request.log.error({ err, deliveryId }, "[github] could not release delivery");
+      }
+    };
+
     void notifyGithubWebhook({
       client,
       settingsManager,
       eventName,
       payload: parsed as Record<string, unknown>,
       deliveryId,
-    }).catch((err) => {
-      console.error(`[github] delivery=${deliveryId}: dispatch failed:`, err);
-    });
+    })
+      .then(async (complete) => {
+        if (!complete) await releaseDelivery();
+      })
+      .catch(async (err) => {
+        console.error(`[github] delivery=${deliveryId}: dispatch failed:`, err);
+        await releaseDelivery();
+      });
   }
 
   return { handleWebhook };

@@ -35,10 +35,15 @@ async function validateGithubChannel(
     return "❌ The bot cannot access that channel or thread, or send messages there.";
   }
 
-  const permissions = botMember.permissionsIn(channelId);
+  const permissions = channel.permissionsFor(botMember);
+  if (!permissions) return "❌ Could not verify bot permissions.";
+
+  const sendPermission = channel.isThread()
+    ? PermissionFlagsBits.SendMessagesInThreads
+    : PermissionFlagsBits.SendMessages;
   if (
     !permissions.has(PermissionFlagsBits.ViewChannel) ||
-    !permissions.has(PermissionFlagsBits.SendMessages)
+    !permissions.has(sendPermission)
   ) {
     return "❌ The bot needs View Channel and Send Messages in that channel or thread.";
   }

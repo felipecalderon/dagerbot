@@ -20,16 +20,17 @@ export async function notifyGithubWebhook(params: {
   eventName: string;
   payload: Record<string, unknown>;
   deliveryId: string | null;
-}): Promise<void> {
+}): Promise<boolean> {
   const { client, settingsManager, eventName, payload, deliveryId } = params;
 
   const repo = repoFromPayload(payload);
-  if (!repo) return;
+  if (!repo) return true;
 
   const notification = toNotification(eventName, payload, repo);
-  if (!notification) return;
+  if (!notification) return true;
 
   const message = buildGithubNotificationPayload(notification);
+  let complete = true;
 
   for (const guild of client.guilds.cache.values()) {
     try {
@@ -37,14 +38,20 @@ export async function notifyGithubWebhook(params: {
       if (!shouldNotify(settings.github, notification.eventKey, repo)) continue;
 
       const channel = await resolveSendableChannel(guild, settings.github.channelId);
-      if (!channel) continue;
+      if (!channel) {
+        complete = false;
+        continue;
+      }
 
       await channel.send(message);
     } catch (err) {
+      complete = false;
       console.error(
         `[github] delivery=${deliveryId ?? "none"} guild=${guild.id}:`,
         err
       );
     }
   }
+
+  return complete;
 }

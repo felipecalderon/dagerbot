@@ -33,6 +33,7 @@ export type MemeRepository = {
 export type GithubDeliveryRepository = {
   /** True the first time a delivery ID is seen, false for a duplicate. */
   claim: (deliveryId: string) => Promise<boolean>;
+  release: (deliveryId: string) => Promise<void>;
 };
 
 // The name is snapshotted because a banned member can no longer be resolved.
