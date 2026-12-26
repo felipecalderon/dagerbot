@@ -138,6 +138,14 @@ function summarize(text: string, max: number): string {
   return `${flat.slice(0, max - 1)}…`;
 }
 
+function escapeDiscordMarkdown(text: string): string {
+  return text.replace(/([\\*_`~|>#\[\]()])/g, "\\$1");
+}
+
+function sanitizeCodeSpan(text: string): string {
+  return text.replace(/`/g, "'");
+}
+
 function encodePath(value: string): string {
   return value.split("/").map(encodeURIComponent).join("/");
 }
@@ -145,7 +153,8 @@ function encodePath(value: string): string {
 function issueReference(issue: Record<string, unknown>): string {
   const number = asNumber(issue.number);
   const title = asString(issue.title);
-  return `${number !== null ? `#${number}` : "issue"}${title ? `: ${title}` : ""}`;
+  const safeTitle = escapeDiscordMarkdown(title);
+  return `${number !== null ? `#${number}` : "issue"}${safeTitle ? `: ${safeTitle}` : ""}`;
 }
 
 function normalizePush(
@@ -157,6 +166,7 @@ function normalizePush(
   const refMatch = /^refs\/(heads|tags)\/(.+)$/.exec(ref);
   const refKind = refMatch?.[1] === "tags" ? "tags" : "heads";
   const refName = refMatch?.[2] ?? (ref || "unknown ref");
+  const safeRefName = sanitizeCodeSpan(refName);
   const refWord = refKind === "tags" ? "tag" : "branch";
   const repoUrl = `https://github.com/${repo}`;
   const refUrl = `${repoUrl}/${refKind === "tags" ? "releases/tag" : "tree"}/${encodePath(refName)}`;
@@ -166,7 +176,7 @@ function normalizePush(
   if (created) {
     return {
       title: `🌿 ${refWord[0].toUpperCase()}${refWord.slice(1)} created`,
-      lines: [`**${actor}** created ${refWord} \`${refName}\``],
+      lines: [`**${actor}** created ${refWord} \`${safeRefName}\``],
       url: refUrl,
       linkLabel: `View ${refWord}`,
     };
@@ -175,7 +185,7 @@ function normalizePush(
   if (deleted) {
     return {
       title: `🗑️ ${refWord[0].toUpperCase()}${refWord.slice(1)} deleted`,
-      lines: [`**${actor}** deleted ${refWord} \`${refName}\``],
+      lines: [`**${actor}** deleted ${refWord} \`${safeRefName}\``],
       url: repoUrl,
       linkLabel: "View repository",
     };
@@ -199,10 +209,10 @@ function normalizePush(
         : refUrl;
 
   const lines = [
-    `**${actor}** pushed **${total} ${total === 1 ? "commit" : "commits"}** to \`${refName}\``,
+    `**${actor}** pushed **${total} ${total === 1 ? "commit" : "commits"}** to \`${safeRefName}\``,
   ];
   for (const message of commits.slice(0, 5)) {
-    lines.push(`• ${summarize(message, 100)}`);
+    lines.push(`• ${escapeDiscordMarkdown(summarize(message, 100))}`);
   }
   if (total > 5) lines.push(`• …and ${total - 5} more`);
 
@@ -224,7 +234,7 @@ export function toNotification(
 
   const repoUrl = `https://github.com/${repo}`;
   const sender = asRecord(payload.sender);
-  const actor = asString(sender?.login) || "unknown";
+  const actor = escapeDiscordMarkdown(asString(sender?.login) || "unknown");
   const actorAvatarUrl = asString(sender?.avatar_url) || null;
   let content: Pick<GithubNotification, "title" | "lines" | "url" | "linkLabel"> | null = null;
 
@@ -249,7 +259,7 @@ export function toNotification(
     if (!verb) return null;
 
     const number = asNumber(payload.number) ?? asNumber(pr.number);
-    const title = asString(pr.title);
+    const title = escapeDiscordMarkdown(asString(pr.title));
     const heading =
       action === "opened"
         ? "Pull request opened"
@@ -283,7 +293,7 @@ export function toNotification(
     if (asString(payload.action) !== "created") return null;
     const issue = asRecord(payload.issue) ?? {};
     const comment = asRecord(payload.comment) ?? {};
-    const excerpt = summarize(asString(comment.body), 160);
+    const excerpt = escapeDiscordMarkdown(summarize(asString(comment.body), 160));
 
     content = {
       title: "💬 New issue comment",

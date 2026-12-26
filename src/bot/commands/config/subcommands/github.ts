@@ -190,6 +190,13 @@ async function handleGithub(
       return;
     }
 
+    if (!process.env.GITHUB_WEBHOOK_SECRET?.trim()) {
+      await interaction.editReply({
+        content: "❌ Set GITHUB_WEBHOOK_SECRET before enabling GitHub notifications.",
+      });
+      return;
+    }
+
     const channelError = await validateGithubChannel(interaction, updated.channelId);
     if (channelError) {
       await interaction.editReply({ content: channelError });
