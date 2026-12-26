@@ -1,14 +1,11 @@
 # Dagerbot
 
-Bot de Discord en TypeScript para el antro: chat con OpenAI, memes y moderación. Incluye un servidor Fastify mínimo para `/health` y las páginas legales.
+Bot de Discord en TypeScript para el antro: chat con OpenAI, memes y moderación. Incluye un servidor Fastify mínimo para `/health` y el webhook de GitHub.
 
 ## Endpoints
 
 - `GET /health` → `{ ok: true }`
-- `GET /privacy` (o `/privacy-policy`) → Página HTML de política de privacidad (o JSON con `?format=json`)
-- `GET /terms` (o `/terms-of-service`) → Página HTML de términos de servicio (o JSON con `?format=json`)
-
-El texto legal vive en `legal/privacy.txt` y `legal/terms.txt` (se leen en cada request). Formato: líneas `title:`, `updated:` y `summary:`; secciones con `## Título`; párrafos separados por una línea en blanco.
+- `POST /webhooks/github` → recibe webhooks de GitHub (ver `/config github`)
 
 ## Discord bot
 
@@ -115,8 +112,8 @@ Puedes combinar `--global` y `--guild`. Sin argumentos, imprime la ayuda y no ha
 
 ## Arquitectura
 
-- `src/app.ts` monta el servidor Fastify: `/health` y las páginas legales.
-- `src/http/` controladores, rutas y vistas de las páginas legales.
+- `src/app.ts` monta el servidor Fastify: `/health` y el webhook de GitHub.
+- `src/http/` controladores y rutas del webhook de GitHub.
 - `src/core/` utilidades compartidas (rate limit, tipos).
 - `src/infra/` clientes externos (OpenAI).
 - `src/bot/` cliente de Discord, comandos slash y eventos.
