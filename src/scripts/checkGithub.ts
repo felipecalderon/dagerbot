@@ -3,7 +3,13 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import fastify from "fastify";
-import { ComponentType, MessageFlags, type Client } from "discord.js";
+import {
+  ChannelType,
+  ComponentType,
+  MessageFlags,
+  SlashCommandBuilder,
+  type Client,
+} from "discord.js";
 import {
   eventKeyFromHeader,
   formatGithubSettings,
@@ -17,6 +23,7 @@ import {
 import { buildGithubNotificationPayload } from "../bot/views/githubNotification.js";
 import { registerGithubWebhookRoutes } from "../http/routes/githubWebhookRoutes.js";
 import { createGithubWebhookController } from "../http/controllers/githubWebhookController.js";
+import { githubSubcommand } from "../bot/commands/config/subcommands/github.js";
 import type { GithubSettings, SettingsManager } from "../core/types.js";
 
 const REPO = "felipecalderon/dagerbot";
@@ -301,6 +308,32 @@ assert.equal(row.components[0].style, 5, "link button");
 assert.equal(row.components[0].url, mergedPr.url);
 
 assert.ok(formatGithubSettings({ ...settings }).join("\n").includes("pull_request"));
+
+const configBuilder = new SlashCommandBuilder()
+  .setName("config")
+  .setDescription("test");
+githubSubcommand(configBuilder, new Map());
+const githubOptions = configBuilder.toJSON().options ?? [];
+const githubSub = githubOptions.find((option) => option.name === "github");
+const channelOption =
+  githubSub && "options" in githubSub
+    ? githubSub.options?.find((option) => option.name === "channel")
+    : undefined;
+assert.ok(
+  channelOption && "channel_types" in channelOption,
+  "github subcommand exposes a channel option"
+);
+assert.deepEqual(
+  [...(channelOption.channel_types ?? [])].sort((a, b) => a - b),
+  [
+    ChannelType.GuildText,
+    ChannelType.GuildAnnouncement,
+    ChannelType.AnnouncementThread,
+    ChannelType.PublicThread,
+    ChannelType.PrivateThread,
+  ].sort((a, b) => a - b),
+  "thread channels are valid notification targets"
+);
 
 async function checkRawBodyRoute(): Promise<void> {
   const app = fastify({ logger: false });

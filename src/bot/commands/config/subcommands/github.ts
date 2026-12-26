@@ -32,7 +32,7 @@ async function validateGithubChannel(
     .fetch(channelId)
     .catch(() => null);
   if (!channel?.isTextBased() || !channel.isSendable()) {
-    return "❌ The bot cannot access that channel or send messages there.";
+    return "❌ The bot cannot access that channel or thread, or send messages there.";
   }
 
   const permissions = botMember.permissionsIn(channelId);
@@ -40,7 +40,7 @@ async function validateGithubChannel(
     !permissions.has(PermissionFlagsBits.ViewChannel) ||
     !permissions.has(PermissionFlagsBits.SendMessages)
   ) {
-    return "❌ The bot needs View Channel and Send Messages in that channel.";
+    return "❌ The bot needs View Channel and Send Messages in that channel or thread.";
   }
 
   return null;
@@ -68,9 +68,15 @@ export function githubSubcommand(
       .addChannelOption((opt) =>
         opt
           .setName("channel")
-          .setDescription("Discord channel for GitHub notifications")
+          .setDescription("Discord channel or thread for GitHub notifications")
           .setRequired(false)
-          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+          .addChannelTypes(
+            ChannelType.GuildText,
+            ChannelType.GuildAnnouncement,
+            ChannelType.AnnouncementThread,
+            ChannelType.PublicThread,
+            ChannelType.PrivateThread
+          )
       )
       .addStringOption((opt) =>
         opt
