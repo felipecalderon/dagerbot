@@ -49,11 +49,23 @@ export type ChannelGuardSettings = {
   deleteMessageSeconds: number;
 };
 
+export type GithubEventKey = "push" | "pullRequest" | "issues" | "issueComment";
+
+export type GithubEventsConfig = Record<GithubEventKey, boolean>;
+
+export type GithubSettings = {
+  enabled: boolean;
+  channelId: string;
+  repo: string;
+  events: GithubEventsConfig;
+};
+
 // AppSettings grows here — one block per feature
 export type AppSettings = {
   meme: MemeSettings;
   memeReward: MemeRewardSettings;
   channelGuard: ChannelGuardSettings;
+  github: GithubSettings;
 };
 
 // Async — receives guildId (multi-server)

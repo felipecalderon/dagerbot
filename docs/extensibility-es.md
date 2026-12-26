@@ -177,8 +177,8 @@ listener, se queda a su lado, como el ranking de `/rank meme`. Si lo usan varios
 panel del canal vigilado, que publican o actualizan el subcomando `/config`, el listener del
 ban, la limpieza y el arranque del bot.
 
-El trabajo periódico, como la limpieza del canal vigilado, también vive en `src/bot/`, junto a
-su característica por ahora; cuando aparezca un segundo, los dos pasan a su propia carpeta.
+El trabajo periódico vive en `src/bot/scheduled/`, como la limpieza del canal vigilado. Un trabajo
+periódico nuevo va ahí también.
 
 ---
 

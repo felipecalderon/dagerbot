@@ -4,13 +4,13 @@ import {
   type Client,
   type GuildTextBasedChannel,
 } from "discord.js";
-import type { SettingsManager } from "../../../core/types.js";
-import type { ChannelGuardRepository } from "../../../data/types.js";
+import type { SettingsManager } from "../../core/types.js";
+import type { ChannelGuardRepository } from "../../data/types.js";
 import {
   CHANNEL_GUARD_RETENTION_MS,
   bulkDeleteTargets,
-} from "../../../features/channelGuard.js";
-import { syncCucumberPanel } from "../../views/channelGuardPanel.js";
+} from "../../features/channelGuard.js";
+import { syncCucumberPanel } from "../views/channelGuardPanel.js";
 
 const PAGE_SIZE = 100;
 

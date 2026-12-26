@@ -1,7 +1,7 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import {
-  PRIVACY_POLICY,
-  TERMS_OF_SERVICE,
+  loadPrivacyPolicy,
+  loadTermsOfService,
   renderPrivacyPolicyHtml,
   renderTermsOfServiceHtml,
 } from "../views/legalPages";
@@ -22,7 +22,7 @@ export function createLegalController() {
 
   async function handlePrivacy(request: FastifyRequest, reply: FastifyReply) {
     if (wantsJson(request)) {
-      reply.type("application/json").send(PRIVACY_POLICY);
+      reply.type("application/json").send(loadPrivacyPolicy());
       return;
     }
 
@@ -31,7 +31,7 @@ export function createLegalController() {
 
   async function handleTerms(request: FastifyRequest, reply: FastifyReply) {
     if (wantsJson(request)) {
-      reply.type("application/json").send(TERMS_OF_SERVICE);
+      reply.type("application/json").send(loadTermsOfService());
       return;
     }
 
