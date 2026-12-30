@@ -9,6 +9,8 @@
     "dev": "tsx watch src/main.ts",
     "migrate:chats": "tsx src/scripts/migrateChatsToMongo.ts",
     "commands:clear": "tsx src/scripts/clearCommands.ts",
+    "docs:check": "tsx src/scripts/checkDocs.ts",
+    "docs:build": "tsx src/scripts/buildDocs.ts",
     "start": "node dist/main.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },

@@ -14,7 +14,7 @@ import { DEFAULT_REWARD_MESSAGE } from "../features/meme.js";
  *   1. Add its types to core/types.ts
  *   2. Add its defaults to defaultSettings() below
  *   3. Call getSettings(guildId) wherever needed
- *   See docs/extensibility-es.md for the full guide.
+ *   See docs/architecture/extension.rst for the full guide.
  */
 
 const CURRENT_SETTINGS_VERSION = 1;
