@@ -1,6 +1,6 @@
 project = "Dagerbot"
 root_doc = "index"
-exclude_patterns = ["_build", "legal"]
+exclude_patterns = ["_build", "legal/*.txt"]
 
 templates_path = ["_templates"]
 html_theme = "alabaster"

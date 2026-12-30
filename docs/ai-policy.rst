@@ -13,9 +13,9 @@ We do not endorse blind use of AI, though we encourage it as a supportive tool. 
 Requirements
 ------------
 
-1. **Understand the change.** Read the relevant docs under :doc:`../index` and the code you are changing before editing. Do not submit generated code you cannot explain.
-2. **Verify before submitting.** Run ``pnpm build``, the relevant ``src/scripts/check*.ts`` scripts, and ``pnpm docs:check`` when docs change. See :doc:`../dev-tools/checks`.
-3. **Follow repository rules.** Respect :doc:`../architecture/extension`, :doc:`../architecture/overview`, and :ref:`sec-changes`. Keep changes small and scoped.
+1. **Understand the change.** Read the relevant docs under :doc:`/index` and the code you are changing before editing. Do not submit generated code you cannot explain.
+2. **Verify before submitting.** Run ``pnpm build``, the relevant ``src/scripts/check*.ts`` scripts, and ``pnpm docs:check`` when docs change. See :doc:`/checks`.
+3. **Follow repository rules.** Respect :ref:`doc-architecture-extension`, :doc:`/architecture`, and :ref:`sec-changes`. Keep changes small and scoped.
 4. **Keep docs true.** Update documentation alongside behavior changes. Do not invent file paths, env vars, or features.
 5. **Protect secrets and private data.** Never send ``.env``, tokens, webhook secrets, database URLs, or user message content to an external AI service. Do not commit secrets or echo them in logs.
 6. **No hidden tool signatures.** Do not add ``Co-authored-by`` or tool attribution lines to commits or docs unless the contributor explicitly requests it.
@@ -41,37 +41,37 @@ Repository map
      - Docs
    * - Startup and wiring
      - ``src/main.ts``, ``src/app.ts``
-     - :doc:`../architecture/overview`
+     - :doc:`/architecture`
    * - Env parsing and defaults
      - ``src/config/env.ts``, ``.env.example``
-     - :doc:`../guides/setup`
+     - :doc:`/setup`
    * - Guild settings
      - ``src/core/types.ts``, ``src/config/settingsManager.ts``
-     - :doc:`../guides/settings`
+     - :doc:`/settings`
    * - Commands and ``/config``
      - ``src/bot/commands/``
-     - :doc:`../architecture/extension`
+     - :ref:`doc-architecture-extension`
    * - Events
      - ``src/bot/events/eventDispatcher.ts``, ``listeners/``
-     - :doc:`../architecture/overview`
+     - :doc:`/architecture`
    * - Chat, meme, channel guard, GitHub
      - ``src/features/``, ``src/bot/``, ``src/http/``
-     - :doc:`../index`
+     - :doc:`/index`
    * - MongoDB and repositories
      - ``src/data/``
-     - :doc:`../architecture/database`
+     - :ref:`doc-architecture-database`
    * - Legal text format and routes
      - ``src/http/views/legalPages.ts``, ``docs/legal/*.txt``
-     - :doc:`../guides/legal-guide`
+     - :doc:`/legal/legal-guide`
    * - Self-checks and command cleanup
      - ``src/scripts/``
-     - :doc:`../dev-tools/checks`
+     - :doc:`/checks`
 
 Workflow
 --------
 
 - Read the docs for the area and check ``git status`` before changing files. Preserve unrelated local edits.
-- Build and check with ``pnpm build``, the matching ``check*.ts`` scripts, and ``pnpm docs:check``. ``pnpm test`` is a placeholder and fails; ``pnpm migrate:chats`` points to a missing script. See :doc:`../dev-tools/checks` and :doc:`../guides/migrations`.
+- Build and check with ``pnpm build``, the matching ``check*.ts`` scripts, and ``pnpm docs:check``. ``pnpm test`` is a placeholder and fails; ``pnpm migrate:chats`` points to a missing script. See :doc:`/checks` and :doc:`/migrations`.
 - Require confirmation before running ``pnpm commands:clear`` (global or guild), MongoDB cleanup/index edits against a real database, live Discord/webhook tests, or force pushing/rewriting shared history.
 - For docs, link new pages from ``docs/index.rst``, use reST document references, and run ``pnpm docs:check``.
 
@@ -82,7 +82,7 @@ Guardrails
 - Webhook signatures use ``timingSafeEqual`` on the raw string body; do not verify parsed JSON instead.
 - Chat replies show ``ChatError`` messages only; never expose OpenAI SDK or dependency errors in Discord. Bot replies disable mention parsing; GitHub notifications are escaped with mentions disabled.
 - ``src/data/`` is the only place that touches MongoDB. Keep atomic updates atomic (``$inc``, ``$push``/``$slice``, unique-index claims), keep TTL indexes, and preserve old-row defaults. Do not run destructive database operations without human approval.
-- ``docs/legal/privacy.txt`` and ``docs/legal/terms.txt`` are read from ``docs/legal/`` relative to ``process.cwd()``. Do not move them or change the path without updating code and ``checkLegalPages.ts``. Legal text format is strict; see :doc:`../guides/legal-guide`.
+- ``docs/legal/privacy.txt`` and ``docs/legal/terms.txt`` are read from ``docs/legal/`` relative to ``process.cwd()``. Do not move them or change the path without updating code and ``checkLegalPages.ts``. Legal text format is strict; see :doc:`/legal/legal-guide`.
 - Channel guard: ignored roles and staff permissions always win; skip when member data is missing, roles are uncached, or target is unbannable; turning on/moving requires confirmation and a settings re-read; panel retirement blocks stale syncs.
 - ``src/features/`` must not import ``discord.js``; business ``client.on()`` handlers stay in ``eventDispatcher.ts``; commands are added in ``commandManager.ts``; ``/config`` subcommands in ``config/index.ts``.
 - Update docs with behavior changes and run ``pnpm docs:check``.

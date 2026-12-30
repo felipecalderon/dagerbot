@@ -32,12 +32,12 @@ Set at least:
 - ``GITHUB_WEBHOOK_SECRET`` if GitHub notifications are used
 - ``PORT`` if the platform assigns a port; the server listens on ``0.0.0.0``
 
-Do not set ``DISCORD_GUILD_ID`` in production unless you intentionally want guild-only slash commands. Without it, commands register globally. Leave ``DISCORD_MESSAGE_CONTENT`` enabled for full features; see :doc:`/guides/setup`.
+Do not set ``DISCORD_GUILD_ID`` in production unless you intentionally want guild-only slash commands. Without it, commands register globally. Leave ``DISCORD_MESSAGE_CONTENT`` enabled for full features; see :doc:`/setup`.
 
 MongoDB
 -------
 
-Use a persistent MongoDB instance reachable from the host. The connection pool is capped at 10 sockets per process. Grant read/write access, and ``dbAdmin`` if you want existing collections to receive validator updates through ``collMod``. See :doc:`/architecture/database`.
+Use a persistent MongoDB instance reachable from the host. The connection pool is capped at 10 sockets per process. Grant read/write access, and ``dbAdmin`` if you want existing collections to receive validator updates through ``collMod``. See :ref:`doc-architecture-database`.
 
 HTTP endpoints
 --------------
@@ -45,10 +45,10 @@ HTTP endpoints
 Expose the HTTP port for:
 
 - ``GET /health`` —platform health checks
-- ``GET /privacy``, ``GET /terms`` —legal pages (:doc:`/guides/legal-guide`)
+- ``GET /privacy``, ``GET /terms`` —legal pages (:doc:`/legal/legal-guide`)
 - ``POST /webhooks/github`` —GitHub webhook URL ``https://<your-domain>/webhooks/github`` (:doc:`/features/github`)
 
-The HTTP server starts before the Discord client finishes login. Right after boot, webhook requests can return ``503`` with ``Discord bot not ready``; GitHub does not retry automatically, so resend the delivery from Recent Deliveries. See :doc:`/architecture/overview`.
+The HTTP server starts before the Discord client finishes login. Right after boot, webhook requests can return ``503`` with ``Discord bot not ready``; GitHub does not retry automatically, so resend the delivery from Recent Deliveries. See :doc:`/architecture`.
 
 Discord permissions
 -------------------

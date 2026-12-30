@@ -3,7 +3,7 @@
 Chat AI
 =======
 
-The bot replies to Discord messages using OpenAI. This feature has no ``/config`` subcommand; it is controlled by environment variables. Full env reference: :doc:`../guides/setup`.
+The bot replies to Discord messages using OpenAI. This feature has no ``/config`` subcommand; it is controlled by environment variables. Full env reference: :doc:`/setup`.
 
 When it replies
 ---------------
@@ -77,4 +77,4 @@ Errors, safety, and storage
 
 ``ChatError`` marks errors meant for users: too much text, rate limit, or empty model reply. The listener shows those messages. Other errors, such as OpenAI SDK failures, are logged and replaced with a generic message so billing or endpoint details do not leak into chat. Replies disable all mention parsing with ``allowedMentions: { parse: [], repliedUser: true }``.
 
-``src/core/rateLimit.ts`` provides ``createFixedWindowLimiter()`` for per-minute limits and ``createCooldown()`` for one-off cooldowns; expired buckets are swept every minute. Sessions live in the MongoDB ``chats`` collection with a TTL index on ``expiresAt``; when ``HISTORY_LIMIT`` is ``0``, history reads and writes are skipped. A memory implementation also exists in ``src/data/repositories/memorySessionRepository.ts``. See :doc:`../architecture/database`.
+``src/core/rateLimit.ts`` provides ``createFixedWindowLimiter()`` for per-minute limits and ``createCooldown()`` for one-off cooldowns; expired buckets are swept every minute. Sessions live in the MongoDB ``chats`` collection with a TTL index on ``expiresAt``; when ``HISTORY_LIMIT`` is ``0``, history reads and writes are skipped. A memory implementation also exists in ``src/data/repositories/memorySessionRepository.ts``. See :ref:`doc-architecture-database`.

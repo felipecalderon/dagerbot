@@ -55,6 +55,6 @@ Reads and writes
 Failure behavior
 ----------------
 
-If loading guild settings fails in the message listener, the error is logged and guild features are skipped for that message. AI chat can still run in DMs and guilds. See :doc:`/architecture/overview`.
+If loading guild settings fails in the message listener, the error is logged and guild features are skipped for that message. AI chat can still run in DMs and guilds. See :doc:`/architecture`.
 
-To add a new settings block, follow :doc:`/architecture/extension`.
+To add a new settings block, follow :ref:`doc-architecture-extension`.

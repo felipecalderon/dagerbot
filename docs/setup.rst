@@ -141,7 +141,7 @@ The bot's role must be higher than any role it assigns or bans.
 4. MongoDB
 ----------
 
-Set ``MONGODB_URI``, for example ``mongodb://localhost:27017/dagerbot``. Collections and indexes are created automatically on first use. If the database user cannot run ``collMod`` (no ``dbAdmin`` permission), the bot logs a warning and continues without server-side validators. See :doc:`/architecture/database`.
+Set ``MONGODB_URI``, for example ``mongodb://localhost:27017/dagerbot``. Collections and indexes are created automatically on first use. If the database user cannot run ``collMod`` (no ``dbAdmin`` permission), the bot logs a warning and continues without server-side validators. See :ref:`doc-architecture-database`.
 
 5. Build and run
 ----------------
@@ -169,10 +169,10 @@ Set ``MONGODB_URI``, for example ``mongodb://localhost:27017/dagerbot``. Collect
      - Clear Discord command registrations
    * - ``pnpm migrate:chats``
      - ``tsx src/scripts/migrateChatsToMongo.ts``
-     - Target file is missing in this repo; see :doc:`/guides/migrations`
+     - Target file is missing in this repo; see :doc:`/migrations`
    * - ``pnpm test``
      - placeholder
-     - Exits with an error; use the self-checks in :doc:`/dev-tools/checks`
+     - Exits with an error; use the self-checks in :doc:`/checks`
    * - ``pnpm docs:check``
      - ``tsx src/scripts/checkDocs.ts``
      - Check documentation structure, links, and required files
@@ -191,7 +191,7 @@ Start from the repository root: legal texts are loaded from ``docs/legal/`` rela
 
 ``src/main.ts`` starts HTTP first, then tries to connect Discord. If Discord startup throws, the error is logged and HTTP keeps running. OpenAI key and MongoDB connection are required before either starts.
 
-On startup, check logs for ``[mongo] Connected.``, ``HTTP listening on port ...``, ``Discord bot logged in as ...``, and command registration. Verify legal pages at ``http://localhost:3000/privacy`` and ``/terms``; see :doc:`/guides/legal-guide`.
+On startup, check logs for ``[mongo] Connected.``, ``HTTP listening on port ...``, ``Discord bot logged in as ...``, and command registration. Verify legal pages at ``http://localhost:3000/privacy`` and ``/terms``; see :doc:`/legal/legal-guide`.
 
 6. Configure features in Discord
 --------------------------------
@@ -208,7 +208,7 @@ For GitHub notifications, also set up the repository webhook described in :ref:`
 7. Verify and troubleshoot
 --------------------------
 
-Run the self-checks in :doc:`/dev-tools/checks`, including ``pnpm docs:check``.
+Run the self-checks in :doc:`/checks`, including ``pnpm docs:check``.
 
 .. list-table::
    :header-rows: 1
@@ -224,7 +224,7 @@ Run the self-checks in :doc:`/dev-tools/checks`, including ``pnpm docs:check``.
    * - Discord bot disabled warning
      - ``DISCORD_TOKEN`` empty or ``DISCORD_BOT_ENABLED=false``
    * - Slash commands missing or old commands remain
-     - Check ``DISCORD_CLIENT_ID`` and login logs; refresh Discord; remove stale scopes with ``pnpm commands:clear`` (:doc:`/dev-tools/checks`)
+     - Check ``DISCORD_CLIENT_ID`` and login logs; refresh Discord; remove stale scopes with ``pnpm commands:clear`` (:doc:`/checks`)
    * - Bot ignores normal guild messages
      - Enable Message Content intent and remove ``DISCORD_MESSAGE_CONTENT=false``
    * - ``/config`` denied
@@ -240,6 +240,6 @@ Run the self-checks in :doc:`/dev-tools/checks`, including ``pnpm docs:check``.
    * - GitHub webhook ``200`` but no post
      - Duplicate delivery, repo/event disabled, or no matching guild; check logs
    * - ``pnpm migrate:chats`` fails
-     - Script file is missing; see :doc:`/guides/migrations`
+     - Script file is missing; see :doc:`/migrations`
    * - ``Invalid legal document line``
-     - Fix text format per :doc:`/guides/legal-guide`
+     - Fix text format per :doc:`/legal/legal-guide`

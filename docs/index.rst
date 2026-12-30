@@ -8,11 +8,10 @@ This page is the single index for the documentation set.
    :caption: Guides
    :maxdepth: 1
 
-   guides/setup
-   guides/deployment
-   guides/settings
-   guides/migrations
-   guides/legal-guide
+   setup
+   deployment
+   settings
+   migrations
 
 .. toctree::
    :caption: Features
@@ -27,23 +26,27 @@ This page is the single index for the documentation set.
    :caption: Architecture
    :maxdepth: 1
 
-   architecture/overview
-   architecture/database
-   architecture/extension
+   architecture
+
+.. toctree::
+   :caption: Legal
+   :maxdepth: 1
+
+   legal/legal-guide
 
 .. toctree::
    :caption: Development tools
    :maxdepth: 1
 
-   dev-tools/checks
+   checks
 
 .. toctree::
    :caption: Project
    :maxdepth: 1
 
-   project/contributing
-   project/licensing
-   project/ai-policy
+   contributing
+   licensing
+   ai-policy
 
 Task index
 ----------
@@ -54,7 +57,7 @@ Task index
    * - I want to...
      - Read
    * - Run the bot locally
-     - :doc:`/guides/setup`
+     - :doc:`/setup`
    * - Invite the bot to a server
      - :ref:`sec-discord-application`
    * - Configure a feature
@@ -62,14 +65,14 @@ Task index
    * - Set up the GitHub webhook
      - :ref:`sec-github-webhook-setup`
    * - Understand the data model
-     - :doc:`/architecture/database`
+     - :ref:`doc-architecture-database`
    * - Add a new feature
-     - :doc:`/architecture/extension`
+     - :ref:`doc-architecture-extension`
    * - Run checks
-     - :doc:`/dev-tools/checks`
+     - :doc:`/checks`
    * - Deploy to production
-     - :doc:`/guides/deployment`
+     - :doc:`/deployment`
    * - Edit the legal texts
-     - :doc:`/guides/legal-guide`
+     - :doc:`/legal/legal-guide`
    * - Use an AI coding tool
-     - :doc:`/project/ai-policy`
+     - :doc:`/ai-policy`

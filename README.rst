@@ -23,7 +23,7 @@ Quick Start
 
 The bot needs ``OPENAI_API_KEY``, ``MONGODB_URI``, and ``DISCORD_TOKEN`` to start
 its main features. The full setup checklist, Discord permissions, and deployment
-notes live in ``docs/guides/setup.rst``.
+notes live in ``docs/setup.rst``.
 
 AI Coding Assistant
 -------------------
@@ -32,7 +32,7 @@ CRITICAL: We do not endorse the blind use of AI, though we encourage it as a
 supportive tool. AI usage is permitted under specific circumstances, provided
 you are familiar with the docs:
 
-* Read ``docs/project/ai-policy.rst`` before using an AI tool on this repository.
+* Read ``docs/ai-policy.rst`` before using an AI tool on this repository.
 
 This documentation contains essential requirements about licensing, attribution,
 and the Developer Certificate of Origin that all AI tools must comply with.

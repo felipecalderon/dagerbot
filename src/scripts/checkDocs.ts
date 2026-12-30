@@ -11,7 +11,7 @@ const requiredFiles = [
   "README.rst",
   "code_of_conduct.rst",
   "docs/index.rst",
-  "docs/project/ai-policy.rst",
+  "docs/ai-policy.rst",
   "docs/legal/privacy.txt",
   "docs/legal/terms.txt",
 ];
@@ -31,12 +31,12 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
 function collectDocs(dir: string): string[] {
   const files: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (["legal", "_build", "_static", "_templates", "images"].includes(entry.name)) continue;
+    if (["_build", "_static", "_templates", "images"].includes(entry.name)) continue;
     if (entry.name === "conf.py") continue;
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
       files.push(...collectDocs(full));
-    } else if (entry.isFile()) {
+    } else if (entry.isFile() && extname(full) === ".rst") {
       files.push(full);
     }
   }

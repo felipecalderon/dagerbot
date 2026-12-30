@@ -74,4 +74,4 @@ The controller checks, in order:
 
 After a valid new delivery, the route sends notifications to every matching guild before replying. Progress is saved per guild. If any send fails or its channel is unavailable, the route returns ``503`` and marks the delivery failed, so a manual redelivery from Recent Deliveries retries only guilds that have not received it yet. GitHub does not retry failed deliveries automatically. Claim records expire after 7 days. Mentions are disabled, and each message uses a link button to open GitHub.
 
-See :doc:`../architecture/database` and :doc:`../architecture/overview`.
+See :ref:`doc-architecture-database` and :doc:`/architecture`.

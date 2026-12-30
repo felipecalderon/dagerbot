@@ -56,9 +56,9 @@ Rules enforced by ``parseLegalDocument()``:
 Updating the texts
 ------------------
 
-1. Edit ``legal/privacy.txt`` or ``legal/terms.txt``.
+1. Edit ``docs/legal/privacy.txt`` or ``docs/legal/terms.txt``.
 2. Update the ``updated:`` date.
 3. Keep the section headings stable; self-checks assert specific titles and section counts.
 4. Run ``pnpm tsx src/scripts/checkLegalPages.ts``.
 
-The legal texts are Spanish originals. See :ref:`sec-discord-application` for permissions and :doc:`../index` for documentation navigation.
+The legal texts are Spanish originals. See :ref:`sec-discord-application` for permissions and :doc:`/index` for documentation navigation.

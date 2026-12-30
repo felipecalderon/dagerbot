@@ -10,11 +10,11 @@ Before you start
 
 Read the relevant documentation:
 
-- :doc:`../index`
-- :doc:`../guides/setup`
-- :doc:`../architecture/overview`
-- :doc:`../architecture/extension`
-- :doc:`../dev-tools/checks`
+- :doc:`/index`
+- :doc:`/setup`
+- :doc:`/architecture`
+- :ref:`doc-architecture-extension`
+- :doc:`/checks`
 - ``code_of_conduct`` at the repository root
 
 AI coding assistants
@@ -31,9 +31,9 @@ Getting started
 
 1. Install Node.js 22.13 or newer and pnpm 11.
 2. ``pnpm install``
-3. Copy ``.env.example`` to ``.env`` and set the required values. See :doc:`../guides/setup`.
+3. Copy ``.env.example`` to ``.env`` and set the required values. See :doc:`/setup`.
 4. Run ``pnpm dev`` or build with ``pnpm build``.
-5. Configure MongoDB. Collections and indexes are created on first use. See :doc:`../architecture/database`.
+5. Configure MongoDB. Collections and indexes are created on first use. See :ref:`doc-architecture-database`.
 
 Where things go
 ---------------
@@ -45,13 +45,13 @@ Where things go
 - Command-line helpers and self-checks go in ``src/scripts/``.
 - Documentation goes under ``docs/``; update the matching page with your code change.
 
-See :doc:`../architecture/extension`.
+See :ref:`doc-architecture-extension`.
 
 Database and commands
 ---------------------
 
-- Settings auto-merge on startup; see :doc:`../guides/settings`.
-- Chat migration notes are in :doc:`../guides/migrations`.
+- Settings auto-merge on startup; see :doc:`/settings`.
+- Chat migration notes are in :doc:`/migrations`.
 - To refresh slash commands, restart the bot (registration runs on ``ClientReady``). To remove stale global or guild commands, use ``pnpm commands:clear``; see :ref:`sec-clear-slash-commands`.
 
 Make a change
@@ -63,7 +63,7 @@ Make a change
 4. Run ``pnpm docs:check`` if you touched documentation files.
 5. Follow :ref:`sec-changes` for commit and pull request style.
 
-There is no full test runner yet; ``pnpm test`` is a placeholder. Do not rely on it. Run the self-checks directly as shown in :doc:`../dev-tools/checks`.
+There is no full test runner yet; ``pnpm test`` is a placeholder. Do not rely on it. Run the self-checks directly as shown in :doc:`/checks`.
 
 .. _sec-changes:
 
