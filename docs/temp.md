@@ -9,7 +9,7 @@ Bot de Discord en TypeScript para el antro: chat con OpenAI, memes y moderación
 - `GET /terms` (o `/terms-of-service`) → Página HTML de términos de servicio (o JSON con `?format=json`)
 - `POST /webhooks/github` → recibe webhooks de GitHub (ver `/config github`)
 
-El texto legal vive en `legal/privacy.txt` y `legal/terms.txt` (se leen en cada request). Formato: líneas `title:`, `updated:` y `summary:`; secciones con `## Título`; párrafos separados por una línea en blanco.
+El texto legal vive en `docs/legal/privacy.txt` y `docs/legal/terms.txt` (se leen en cada request). Formato: líneas `title:`, `updated:` y `summary:`; secciones con `## Título`; párrafos separados por una línea en blanco.
 
 ## Discord bot
 
@@ -54,9 +54,9 @@ Al invitar el bot, asegurarse de incluir los siguientes permisos y scopes:
 > [!WARNING]
 > Si se agrega una característica nueva que requiera permisos adicionales:
 > - **Permisos del bot** (`Send Messages`, `Add Reactions`, etc.) pueden actualizarse
->   manualmente desde Configuración del servidor → Roles → rol del bot.
+    >   manualmente desde Configuración del servidor → Roles → rol del bot.
 > - **Scopes** nuevos (`applications.commands`, etc.) requieren re-invitar el bot
->   con un enlace OAuth2 actualizado.
+    >   con un enlace OAuth2 actualizado.
 
 
 ## Variables de entorno

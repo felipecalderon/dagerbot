@@ -70,7 +70,7 @@ export function parseLegalDocument(source: string): LegalDocument {
   return { title, lastUpdated, summary, sections };
 }
 
-const LEGAL_DIR = resolve(process.cwd(), "legal");
+const LEGAL_DIR = resolve(process.cwd(), "docs/legal");
 
 function loadLegalDocument(fileName: string): LegalDocument {
   return parseLegalDocument(readFileSync(resolve(LEGAL_DIR, fileName), "utf8"));

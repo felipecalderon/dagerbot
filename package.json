@@ -1,7 +1,7 @@
 {
   "name": "dagerbot",
   "version": "1.4.2",
-  "description": "Bot de Discord multi-servidor en TypeScript con OpenAI; Fastify para /health, webhook de GitHub y páginas legales.",
+  "description": "Bot de Discord multi-servidor en TypeScript con OpenAI;",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc",
