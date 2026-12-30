@@ -20,8 +20,18 @@ export async function notifyGithubWebhook(params: {
   eventName: string;
   payload: Record<string, unknown>;
   deliveryId: string | null;
+  deliveredGuildIds?: readonly string[];
+  onGuildDelivered?: (guildId: string) => Promise<void>;
 }): Promise<boolean> {
-  const { client, settingsManager, eventName, payload, deliveryId } = params;
+  const {
+    client,
+    settingsManager,
+    eventName,
+    payload,
+    deliveryId,
+    deliveredGuildIds = [],
+    onGuildDelivered,
+  } = params;
 
   const repo = repoFromPayload(payload);
   if (!repo) return true;
@@ -30,9 +40,12 @@ export async function notifyGithubWebhook(params: {
   if (!notification) return true;
 
   const message = buildGithubNotificationPayload(notification);
+  const alreadyDelivered = new Set(deliveredGuildIds);
   let complete = true;
 
   for (const guild of client.guilds.cache.values()) {
+    if (alreadyDelivered.has(guild.id)) continue;
+
     try {
       const settings = await settingsManager.getSettings(guild.id);
       if (!shouldNotify(settings.github, notification.eventKey, repo)) continue;
@@ -44,6 +57,7 @@ export async function notifyGithubWebhook(params: {
       }
 
       await channel.send(message);
+      await onGuildDelivered?.(guild.id);
     } catch (err) {
       complete = false;
       console.error(

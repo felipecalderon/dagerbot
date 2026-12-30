@@ -63,40 +63,50 @@ export function createGithubWebhookController(deps: {
       return;
     }
 
-    let claimed: boolean;
+    let claim;
     try {
-      claimed = await githubDeliveryRepository.claim(deliveryId);
+      claim = await githubDeliveryRepository.claim(deliveryId);
     } catch (err) {
       request.log.error({ err, deliveryId }, "[github] could not claim delivery");
       reply.code(503).send({ error: "Webhook storage unavailable" });
       return;
     }
 
-    reply.code(200).send({ ok: true });
-    if (!claimed) return;
+    if (!claim) {
+      reply.code(200).send({ ok: true });
+      return;
+    }
 
-    const releaseDelivery = async () => {
-      try {
-        await githubDeliveryRepository.release(deliveryId);
-      } catch (err) {
-        request.log.error({ err, deliveryId }, "[github] could not release delivery");
-      }
-    };
-
-    void notifyGithubWebhook({
-      client,
-      settingsManager,
-      eventName,
-      payload: parsed as Record<string, unknown>,
-      deliveryId,
-    })
-      .then(async (complete) => {
-        if (!complete) await releaseDelivery();
-      })
-      .catch(async (err) => {
-        console.error(`[github] delivery=${deliveryId}: dispatch failed:`, err);
-        await releaseDelivery();
+    let complete = false;
+    try {
+      complete = await notifyGithubWebhook({
+        client,
+        settingsManager,
+        eventName,
+        payload: parsed as Record<string, unknown>,
+        deliveryId,
+        deliveredGuildIds: claim.deliveredGuildIds,
+        onGuildDelivered: (guildId) =>
+          githubDeliveryRepository.markDelivered(deliveryId, guildId),
       });
+    } catch (err) {
+      request.log.error({ err, deliveryId }, "[github] notification dispatch failed");
+    }
+
+    try {
+      await githubDeliveryRepository.finish(deliveryId, complete);
+    } catch (err) {
+      request.log.error({ err, deliveryId }, "[github] could not finish delivery");
+      reply.code(503).send({ error: "Webhook storage unavailable" });
+      return;
+    }
+
+    if (!complete) {
+      reply.code(503).send({ error: "Notification delivery failed" });
+      return;
+    }
+
+    reply.code(200).send({ ok: true });
   }
 
   return { handleWebhook };

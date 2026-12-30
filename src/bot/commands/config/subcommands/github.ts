@@ -109,7 +109,7 @@ export function githubSubcommand(
   handlers.set("github", handleGithub);
 }
 
-async function handleGithub(
+export async function handleGithub(
   interaction: ChatInputCommandInteraction,
   settingsManager: SettingsManager
 ): Promise<void> {

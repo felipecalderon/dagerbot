@@ -125,7 +125,7 @@ export function createMemeRepository(provider: MongoProvider): MemeRepository {
 
     getTopCounts: async (guildId, limit, offset) => {
       await ready();
-      const rows = (await MemeModel.find({ guildId })
+      const rows = (await MemeModel.find({ guildId, count: { $gt: 0 } })
         .sort({ count: -1, userId: 1 })
         .skip(offset)
         .limit(limit)
@@ -135,7 +135,7 @@ export function createMemeRepository(provider: MongoProvider): MemeRepository {
 
     getTotalUsers: async (guildId) => {
       await ready();
-      return MemeModel.countDocuments({ guildId });
+      return MemeModel.countDocuments({ guildId, count: { $gt: 0 } });
     },
   };
 }

@@ -7,6 +7,7 @@ import {
   ChannelType,
   ComponentType,
   MessageFlags,
+  PermissionFlagsBits,
   SlashCommandBuilder,
 } from "discord.js";
 import {
@@ -21,8 +22,8 @@ import {
 } from "../features/github.js";
 import { buildGithubNotificationPayload } from "../bot/views/githubNotification.js";
 import { registerGithubWebhookRoutes } from "../http/routes/githubWebhookRoutes.js";
-import { githubSubcommand } from "../bot/commands/config/subcommands/github.js";
-import type { GithubSettings } from "../core/types.js";
+import { githubSubcommand, handleGithub } from "../bot/commands/config/subcommands/github.js";
+import type { AppSettings, GithubSettings, SettingsManager } from "../core/types.js";
 
 const REPO = "felipecalderon/dagerbot";
 
@@ -333,6 +334,94 @@ assert.deepEqual(
   "thread channels are valid notification targets"
 );
 
+async function checkGithubCommand(): Promise<void> {
+  const previousSecret = process.env.GITHUB_WEBHOOK_SECRET;
+
+  const defaultSettings = (): AppSettings =>
+    ({
+      github: {
+        enabled: false,
+        channelId: "",
+        repo: "",
+        events: { push: true, pullRequest: true, issues: true, issueComment: true },
+      },
+    }) as unknown as AppSettings;
+
+  const makeInteraction = (channel: unknown) => {
+    const replies: string[] = [];
+    const interaction = {
+      guildId: "g1",
+      guild: {
+        members: { fetchMe: async () => ({ id: "bot" }) },
+        channels: { fetch: async () => channel },
+      },
+      options: {
+        getChannel: (name: string) => (name === "channel" ? channel : null),
+        getString: (name: string) =>
+          name === "repo" ? "Owner/Repo" : name === "status" ? "on" : null,
+      },
+      deferReply: async () => undefined,
+      editReply: async ({ content }: { content: string }) => {
+        replies.push(content);
+      },
+    };
+    return { interaction, replies };
+  };
+
+  let saved: AppSettings | null = null;
+  const settingsManager = {
+    getSettings: async () => defaultSettings(),
+    saveSettings: async (_guildId: string, updated: AppSettings) => {
+      saved = updated;
+    },
+  } as unknown as SettingsManager;
+
+  try {
+    delete process.env.GITHUB_WEBHOOK_SECRET;
+    const plainChannel = {
+      id: "c1",
+      isTextBased: () => true,
+      isSendable: () => true,
+      isThread: () => false,
+      permissionsFor: () => ({ has: () => true }),
+    };
+    const blocked = makeInteraction(plainChannel);
+    await handleGithub(blocked.interaction as never, settingsManager);
+    assert.equal(saved, null, "enabling without GITHUB_WEBHOOK_SECRET must not save");
+    assert.match(blocked.replies.at(-1) ?? "", /GITHUB_WEBHOOK_SECRET/);
+
+    process.env.GITHUB_WEBHOOK_SECRET = "secret";
+    const checked = new Set<bigint>();
+    const threadChannel = {
+      id: "t1",
+      isTextBased: () => true,
+      isSendable: () => true,
+      isThread: () => true,
+      permissionsFor: () => ({
+        has: (flag: bigint) => {
+          checked.add(flag);
+          return (
+            flag === PermissionFlagsBits.ViewChannel ||
+            flag === PermissionFlagsBits.SendMessagesInThreads
+          );
+        },
+      }),
+    };
+    const allowed = makeInteraction(threadChannel);
+    await handleGithub(allowed.interaction as never, settingsManager);
+    assert.ok(saved, "enabling with a valid thread channel and secret saves settings");
+    assert.equal((saved as AppSettings).github.enabled, true);
+    assert.equal((saved as AppSettings).github.repo, "owner/repo");
+    assert.equal((saved as AppSettings).github.channelId, "t1");
+    assert.ok(checked.has(PermissionFlagsBits.SendMessagesInThreads));
+    assert.equal(checked.has(PermissionFlagsBits.SendMessages), false);
+    assert.match(allowed.replies.at(-1) ?? "", /Updated GitHub Settings/);
+  } finally {
+    if (previousSecret === undefined) delete process.env.GITHUB_WEBHOOK_SECRET;
+    else process.env.GITHUB_WEBHOOK_SECRET = previousSecret;
+  }
+}
+
 async function checkRawBodyRoute(): Promise<void> {
   const app = fastify({ logger: false });
   let received: unknown;
@@ -360,6 +449,7 @@ async function checkRawBodyRoute(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  await checkGithubCommand();
   await checkRawBodyRoute();
   console.log("github checks passed");
 }
