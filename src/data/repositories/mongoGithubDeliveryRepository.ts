@@ -3,9 +3,13 @@ import type { GithubDeliveryRepository } from "../types.js";
 import type { MongoProvider } from "../providers/mongo.js";
 import { createStructureGuard } from "../mongoStructure.js";
 
+type GithubDeliveryStatus = "processing" | "done" | "failed";
+
 type GithubDeliveryDocument = {
   deliveryId: string;
   createdAt: Date;
+  status: GithubDeliveryStatus;
+  deliveredGuildIds: string[];
 };
 
 const COLLECTION = "github_deliveries";
@@ -15,6 +19,8 @@ const githubDeliverySchema = new Schema<GithubDeliveryDocument>(
   {
     deliveryId: { type: String, required: true },
     createdAt: { type: Date, required: true },
+    status: { type: String, required: true },
+    deliveredGuildIds: { type: [String], required: true },
   },
   {
     collection: COLLECTION,
@@ -31,10 +37,12 @@ githubDeliverySchema.index(
 const validator = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["deliveryId", "createdAt"],
+    required: ["deliveryId", "createdAt", "status", "deliveredGuildIds"],
     properties: {
       deliveryId: { bsonType: "string" },
       createdAt: { bsonType: "date" },
+      status: { bsonType: "string", enum: ["processing", "done", "failed"] },
+      deliveredGuildIds: { bsonType: "array", items: { bsonType: "string" } },
     },
   },
 };
@@ -62,16 +70,42 @@ export function createGithubDeliveryRepository(
     claim: async (deliveryId) => {
       await ready();
       try {
-        await GithubDeliveryModel.create({ deliveryId, createdAt: new Date() });
-        return true;
+        await GithubDeliveryModel.create({
+          deliveryId,
+          createdAt: new Date(),
+          status: "processing",
+          deliveredGuildIds: [],
+        });
+        return { deliveredGuildIds: [] };
       } catch (error) {
-        if ((error as { code?: number }).code === DUPLICATE_KEY) return false;
-        throw error;
+        if ((error as { code?: number }).code !== DUPLICATE_KEY) throw error;
       }
+
+      // A failed delivery can be retried by hand without re-notifying guilds
+      // that already received it. In-flight or finished deliveries are ignored.
+      const retried = (await GithubDeliveryModel.findOneAndUpdate(
+        { deliveryId, status: "failed" },
+        { $set: { status: "processing" } },
+        { returnDocument: "after" }
+      ).lean()) as GithubDeliveryDocument | null;
+      if (!retried) return null;
+      return { deliveredGuildIds: retried.deliveredGuildIds ?? [] };
     },
-    release: async (deliveryId) => {
+
+    markDelivered: async (deliveryId, guildId) => {
       await ready();
-      await GithubDeliveryModel.deleteOne({ deliveryId });
+      await GithubDeliveryModel.updateOne(
+        { deliveryId },
+        { $addToSet: { deliveredGuildIds: guildId } }
+      );
+    },
+
+    finish: async (deliveryId, complete) => {
+      await ready();
+      await GithubDeliveryModel.updateOne(
+        { deliveryId },
+        { $set: { status: complete ? "done" : "failed" } }
+      );
     },
   };
 }

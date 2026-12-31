@@ -188,10 +188,13 @@ async function handleMeme(
   // Effective channel: the new one if provided, otherwise the already saved one
   const effectiveChannelId = channel?.id ?? (current.meme.channelId || null);
 
-  // Determine which permission checks are needed based on what's being activated
+  // Determine which permission checks are needed based on the effective state
+  const autoReactEnabled =
+    autoReact === "on" ||
+    (autoReact === null && current.meme.autoReact.enabled);
   const checks = getRequiredPermissionChecks({
     effectiveChannelId,
-    activatingAutoReact: autoReact === "on",
+    activatingAutoReact: autoReactEnabled,
     activatingMediaOnly: mediaOnly === "on",
     activatingCooldown: (cooldownMinutes ?? 0) > 0,
   });

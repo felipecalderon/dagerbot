@@ -30,10 +30,16 @@ export type MemeRepository = {
   getTotalUsers: (guildId: string) => Promise<number>;
 };
 
+export type GithubDeliveryClaim = {
+  /** Guilds that already received this delivery in a failed attempt. */
+  deliveredGuildIds: string[];
+};
+
 export type GithubDeliveryRepository = {
-  /** True the first time a delivery ID is seen, false for a duplicate. */
-  claim: (deliveryId: string) => Promise<boolean>;
-  release: (deliveryId: string) => Promise<void>;
+  /** Returns claim data for a new or failed delivery, null for a duplicate. */
+  claim: (deliveryId: string) => Promise<GithubDeliveryClaim | null>;
+  markDelivered: (deliveryId: string, guildId: string) => Promise<void>;
+  finish: (deliveryId: string, complete: boolean) => Promise<void>;
 };
 
 // The name is snapshotted because a banned member can no longer be resolved.

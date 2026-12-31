@@ -3,7 +3,7 @@
 // place where that choice is made, so swapping providers touches this file and
 // nothing else.
 //
-// See docs/extensibility-en.md for the provider strategy.
+// See docs/architecture/extension.rst for the provider strategy.
 
 import type {
   SettingsRepository,
