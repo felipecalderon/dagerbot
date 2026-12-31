@@ -54,6 +54,36 @@ export type ChannelGuardRecord = {
   lastChannelClearedCount: number;
 };
 
+// One guard ban, kept for the staff command that can undo it.
+export type ChannelGuardBanRecord = {
+  guildId: string;
+  userId: string;
+  userName: string;
+  channelId: string;
+  messageId: string;
+  messageContent: string;
+  messageCreatedAt: number;
+  attachmentNames: string[];
+  bannedAt: number;
+  // 0 means the ban is still active.
+  unbannedAt: number;
+  unbannedById: string;
+  unbannedByName: string;
+  unbanReason: string;
+};
+
+export type NewChannelGuardBan = Omit<
+  ChannelGuardBanRecord,
+  "unbannedAt" | "unbannedById" | "unbannedByName" | "unbanReason"
+>;
+
+export type ChannelGuardRevocation = {
+  at: number;
+  byId: string;
+  byName: string;
+  reason: string;
+};
+
 export type ChannelGuardRepository = {
   get: (guildId: string) => Promise<ChannelGuardRecord | null>;
   recordCatch: (
@@ -61,6 +91,14 @@ export type ChannelGuardRepository = {
     userName: string,
     at: number
   ) => Promise<void>;
+  recordBan: (ban: NewChannelGuardBan) => Promise<void>;
+  getActiveBan: (guildId: string, userId: string) => Promise<ChannelGuardBanRecord | null>;
+  markBanRevoked: (
+    guildId: string,
+    userId: string,
+    messageId: string,
+    revocation: ChannelGuardRevocation
+  ) => Promise<boolean>;
   // An empty messageId means the guild has no panel posted.
   savePanelMessageId: (guildId: string, messageId: string) => Promise<void>;
   markChannelCleared: (

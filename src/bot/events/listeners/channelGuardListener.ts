@@ -2,7 +2,10 @@ import { PermissionFlagsBits, type Message } from "discord.js";
 import type { ChannelGuardSettings } from "../../../core/types.js";
 import type { ChannelGuardRepository } from "../../../data/types.js";
 import { syncCucumberPanel } from "../../views/channelGuardPanel.js";
-import { resolvePurgeSeconds } from "../../../features/channelGuard.js";
+import {
+  channelGuardBanReason,
+  resolvePurgeSeconds,
+} from "../../../features/channelGuard.js";
 
 // Authority over people: staff stays exempt even if the whitelist was never set.
 const MODERATION_PERMISSIONS = [
@@ -76,6 +79,10 @@ export async function handleChannelGuard(
   banInFlight.add(key);
 
   const cucumberEaterName = message.member?.displayName ?? message.author.username;
+  // The message is deleted below, so its text has to be saved first.
+  const messageContent = message.content;
+  const attachmentNames = [...message.attachments.values()].map((attachment) => attachment.name);
+  const messageCreatedAt = message.createdTimestamp;
   // The panel counts bans, so it only moves when one went through.
   let banned = false;
 
@@ -90,7 +97,7 @@ export async function handleChannelGuard(
 
     try {
       await message.guild.members.ban(message.author.id, {
-        reason: "Spam",
+        reason: channelGuardBanReason(message.id),
         deleteMessageSeconds: resolvePurgeSeconds(config.deleteMessageSeconds),
       });
       banned = true;
@@ -103,8 +110,25 @@ export async function handleChannelGuard(
 
   if (!banned) return;
 
+  const bannedAt = Date.now();
   try {
-    await repository.recordCatch(message.guild.id, cucumberEaterName, Date.now());
+    await repository.recordBan({
+      guildId: message.guild.id,
+      userId: message.author.id,
+      userName: cucumberEaterName,
+      channelId: message.channelId,
+      messageId: message.id,
+      messageContent,
+      messageCreatedAt,
+      attachmentNames,
+      bannedAt,
+    });
+  } catch (err) {
+    console.error("[channelGuardListener] Failed to record ban:", err);
+  }
+
+  try {
+    await repository.recordCatch(message.guild.id, cucumberEaterName, bannedAt);
   } catch (err) {
     console.error("[channelGuardListener] Failed to record catch:", err);
   }

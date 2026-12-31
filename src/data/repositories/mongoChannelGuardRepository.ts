@@ -1,9 +1,14 @@
 import { Schema, type Model } from "mongoose";
-import type { ChannelGuardRecord, ChannelGuardRepository } from "../types.js";
+import type {
+  ChannelGuardBanRecord,
+  ChannelGuardRecord,
+  ChannelGuardRepository,
+} from "../types.js";
 import type { MongoProvider } from "../providers/mongo.js";
 import { createStructureGuard } from "../mongoStructure.js";
 
 const COLLECTION = "channel_guard_stats";
+const BAN_COLLECTION = "channel_guard_bans";
 
 const channelGuardSchema = new Schema<ChannelGuardRecord>(
   {
@@ -48,7 +53,87 @@ const validator = {
   },
 };
 
+const channelGuardBanSchema = new Schema<ChannelGuardBanRecord>(
+  {
+    guildId: { type: String, required: true },
+    userId: { type: String, required: true },
+    userName: { type: String, required: true },
+    channelId: { type: String, required: true },
+    messageId: { type: String, required: true },
+    messageContent: { type: String, required: true },
+    messageCreatedAt: { type: Number, required: true },
+    attachmentNames: { type: [String], required: true, default: [] },
+    bannedAt: { type: Number, required: true },
+    unbannedAt: { type: Number, required: true, default: 0 },
+    unbannedById: { type: String, required: true, default: "" },
+    unbannedByName: { type: String, required: true, default: "" },
+    unbanReason: { type: String, required: true, default: "" },
+  },
+  {
+    collection: BAN_COLLECTION,
+    versionKey: false,
+  }
+);
+
+channelGuardBanSchema.index({ guildId: 1, userId: 1, unbannedAt: 1, bannedAt: -1 });
+channelGuardBanSchema.index({ guildId: 1, messageId: 1 }, { unique: true });
+
+const banValidator = {
+  $jsonSchema: {
+    bsonType: "object",
+    required: [
+      "guildId",
+      "userId",
+      "userName",
+      "channelId",
+      "messageId",
+      "messageContent",
+      "messageCreatedAt",
+      "attachmentNames",
+      "bannedAt",
+      "unbannedAt",
+      "unbannedById",
+      "unbannedByName",
+      "unbanReason",
+    ],
+    properties: {
+      guildId: { bsonType: "string" },
+      userId: { bsonType: "string" },
+      userName: { bsonType: "string" },
+      channelId: { bsonType: "string" },
+      messageId: { bsonType: "string" },
+      messageContent: { bsonType: "string" },
+      messageCreatedAt: { bsonType: ["int", "long", "double"], minimum: 0 },
+      attachmentNames: { bsonType: "array", items: { bsonType: "string" } },
+      bannedAt: { bsonType: ["int", "long", "double"], minimum: 0 },
+      unbannedAt: { bsonType: ["int", "long", "double"], minimum: 0 },
+      unbannedById: { bsonType: "string" },
+      unbannedByName: { bsonType: "string" },
+      unbanReason: { bsonType: "string" },
+    },
+  },
+};
+
+function rowToBanRecord(row: ChannelGuardBanRecord): ChannelGuardBanRecord {
+  return {
+    guildId: row.guildId,
+    userId: row.userId,
+    userName: row.userName,
+    channelId: row.channelId,
+    messageId: row.messageId,
+    messageContent: row.messageContent,
+    messageCreatedAt: row.messageCreatedAt,
+    attachmentNames: row.attachmentNames,
+    bannedAt: row.bannedAt,
+    unbannedAt: row.unbannedAt,
+    unbannedById: row.unbannedById,
+    unbannedByName: row.unbannedByName,
+    unbanReason: row.unbanReason,
+  };
+}
+
 const MODEL_NAME = "GuildChannelGuard";
+const BAN_MODEL_NAME = "GuildChannelGuardBan";
 const DUPLICATE_KEY = 11000;
 
 // Rows written before the clear stats existed lack those two fields.
@@ -97,6 +182,17 @@ export function createChannelGuardRepository(
     validator,
   });
 
+  const ChannelGuardBanModel: Model<ChannelGuardBanRecord> =
+    (connection.models[BAN_MODEL_NAME] as Model<ChannelGuardBanRecord> | undefined) ??
+    connection.model<ChannelGuardBanRecord>(BAN_MODEL_NAME, channelGuardBanSchema);
+
+  const bansReady = createStructureGuard({
+    connection,
+    model: ChannelGuardBanModel,
+    collection: BAN_COLLECTION,
+    validator: banValidator,
+  });
+
   return {
     get: async (guildId) => {
       await ready();
@@ -126,6 +222,53 @@ export function createChannelGuardRepository(
           { upsert: true }
         )
       );
+    },
+
+    recordBan: async (ban) => {
+      await bansReady();
+      await retryOnDuplicate(() =>
+        ChannelGuardBanModel.updateOne(
+          { guildId: ban.guildId, messageId: ban.messageId },
+          {
+            $setOnInsert: {
+              ...ban,
+              unbannedAt: 0,
+              unbannedById: "",
+              unbannedByName: "",
+              unbanReason: "",
+            },
+          },
+          { upsert: true }
+        )
+      );
+    },
+
+    getActiveBan: async (guildId, userId) => {
+      await bansReady();
+      const row = await ChannelGuardBanModel.findOne({
+        guildId,
+        userId,
+        unbannedAt: 0,
+      })
+        .sort({ bannedAt: -1, messageId: -1 })
+        .lean<ChannelGuardBanRecord>();
+      return row ? rowToBanRecord(row) : null;
+    },
+
+    markBanRevoked: async (guildId, userId, messageId, revocation) => {
+      await bansReady();
+      const result = await ChannelGuardBanModel.updateOne(
+        { guildId, userId, messageId, unbannedAt: 0 },
+        {
+          $set: {
+            unbannedAt: revocation.at,
+            unbannedById: revocation.byId,
+            unbannedByName: revocation.byName,
+            unbanReason: revocation.reason,
+          },
+        }
+      );
+      return result.modifiedCount === 1;
     },
 
     savePanelMessageId: async (guildId, messageId) => {

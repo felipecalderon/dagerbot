@@ -48,12 +48,26 @@ Ban flow
 
 For a non-exempt member posting in the guarded channel:
 
-1. Delete the triggering message if possible.
-2. Ban the member with reason ``Spam`` and ``deleteMessageSeconds`` set to the purge window.
-3. Record the catch in the ``channel_guard_stats`` collection by guild.
-4. Update the panel message with the latest catch, total bans, and last cleanup stats.
+1. Save the triggering message's text, creation time, and attachment names.
+2. Delete the triggering message if possible.
+3. Ban the member with reason ``Channel guard: message <id>`` and ``deleteMessageSeconds`` set to the purge window.
+4. Store the ban in the ``channel_guard_bans`` collection, including the saved message details.
+5. Record the catch in the ``channel_guard_stats`` collection by guild.
+6. Update the panel message with the latest catch, total bans, and last cleanup stats.
 
 Bursts from one account are collapsed while a ban call is in flight.
+
+Revoking a ban
+--------------
+
+``/revoke`` removes a ban that channel guard placed. It requires the ``Ban Members`` permission and takes:
+
+- ``user``: the banned user's ID or mention (the user is no longer in the server, so the picker cannot find them)
+- ``reason``: optional reason for revoking, up to 300 characters
+
+The confirmation shows the ban log and the last message the user sent in the guarded channel. After confirmation, the Discord ban is removed and the unban is saved on the same record with the time, staff member, and reason.
+
+The command checks that the current Discord ban still carries the reason tied to the stored message. If the user was unbanned and then banned again by hand, the newer ban is left alone. A user can still be unbanned in Discord directly; the next ``/revoke`` then reports that they are not currently banned and leaves the record alone. Revoking does not restore deleted messages or attachments.
 
 Panel
 -----

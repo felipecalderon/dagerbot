@@ -8,6 +8,7 @@ import type { BotCommand, SettingsManager } from "../../core/types.js";
 import type { DataLayer } from "../../data/index.js";
 import { createConfigCommand } from "./config/index.js";
 import { createRankCommand } from "./rank/index.js";
+import { createRevokeCommand } from "./revoke.js";
 // Import additional command creators here
 
 export type CommandManager = {
@@ -31,6 +32,9 @@ export function createCommandManager(deps: {
       channelGuardRepository: deps.dataLayer.channelGuardRepository,
     }),
     createRankCommand({ memeRepository: deps.dataLayer.memeRepository }),
+    createRevokeCommand({
+      channelGuardRepository: deps.dataLayer.channelGuardRepository,
+    }),
     // Add new commands here
 
   ].forEach((cmd) => commands.set(cmd.name, cmd));

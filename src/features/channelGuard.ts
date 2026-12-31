@@ -1,4 +1,5 @@
 import type { ChannelGuardSettings } from "../core/types.js";
+import type { ChannelGuardBanRecord } from "../data/types.js";
 
 // Discord's own cap for deleteMessageSeconds on a ban.
 export const MAX_PURGE_SECONDS = 604800;
@@ -161,6 +162,72 @@ export function formatLastChannelClear(
   if (!at) return "Todavía no.";
   const messages = count === 1 ? "1 mensaje" : `${count ?? 0} mensajes`;
   return `<t:${Math.floor(at / 1000)}:R> (${messages})`;
+}
+
+// The message id ties the Discord ban to one stored case, so /revoke never
+// removes a later manual ban that happens to target the same user.
+export function channelGuardBanReason(messageId: string): string {
+  return `Channel guard: message ${messageId}`;
+}
+
+const USER_TOKEN = /^(?:<@!?(\d{17,20})>|(\d{17,20}))$/;
+
+export function parseUserId(raw: string): string | null {
+  const match = USER_TOKEN.exec(raw.trim());
+  return match ? (match[1] ?? match[2] ?? null) : null;
+}
+
+const MAX_LOGGED_CONTENT_CHARS = 400;
+const MAX_LOGGED_ATTACHMENT_NAMES = 3;
+
+// Keeps the log inside Discord's 2000-character message limit even when the
+// banned message used its full length or carried many attachments.
+export function formatChannelGuardBanLog(ban: ChannelGuardBanRecord): string {
+  const seconds = (at: number) => Math.floor(at / 1000);
+  const content = ban.messageContent.trim();
+  const clipped =
+    content.length > MAX_LOGGED_CONTENT_CHARS
+      ? `${content.slice(0, MAX_LOGGED_CONTENT_CHARS)}…`
+      : content;
+  const contentLines =
+    clipped.length > 0
+      ? clipped.split(/\r?\n/).map((line) => `> ${line}`)
+      : ["> _(no text)_"];
+
+  const attachmentNames = ban.attachmentNames
+    .slice(0, MAX_LOGGED_ATTACHMENT_NAMES)
+    .map((name) => (name.length > 60 ? `${name.slice(0, 57)}...` : name));
+  const extraAttachments = ban.attachmentNames.length - attachmentNames.length;
+
+  const lines = [
+    `• User: ${ban.userName} (<@${ban.userId}> / ${ban.userId})`,
+    `• Banned by channel guard: <t:${seconds(ban.bannedAt)}:F> (<t:${seconds(ban.bannedAt)}:R>)`,
+    `• Channel: <#${ban.channelId}>`,
+    `• Last message sent: <t:${seconds(ban.messageCreatedAt)}:F>`,
+    ...contentLines,
+  ];
+
+  if (attachmentNames.length > 0) {
+    lines.push(
+      `• Attachments: ${attachmentNames.join(", ")}${
+        extraAttachments > 0 ? ` (+${extraAttachments} more)` : ""
+      }`
+    );
+  }
+
+  if (ban.unbannedAt === 0) {
+    lines.push("", "**Unban**", "• Not revoked.");
+  } else {
+    lines.push(
+      "",
+      "**Unban**",
+      `• Revoked: <t:${seconds(ban.unbannedAt)}:F> (<t:${seconds(ban.unbannedAt)}:R>)`,
+      `• By: <@${ban.unbannedById}> (${ban.unbannedByName})`,
+      `• Reason: ${ban.unbanReason || "No reason given."}`
+    );
+  }
+
+  return lines.join("\n");
 }
 
 // Note: Discord bulk-deletes only messages under 14 days old.
