@@ -8,8 +8,12 @@ import type { ChannelGuardRepository } from "../data/types.js";
 import {
   BULK_DELETE_MAX_AGE_MS,
   bulkDeleteTargets,
+  channelGuardBanReason,
+  formatChannelGuardBanLog,
   formatLastChannelClear,
+  parseUserId,
 } from "../features/channelGuard.js";
+import type { ChannelGuardBanRecord } from "../data/types.js";
 
 const NOW = Date.UTC(2026, 10, 17);
 const DAY = 24 * 60 * 60 * 1000;
@@ -55,6 +59,47 @@ assert.equal(formatLastChannelClear(0, 0), "Todavía no.");
 assert.equal(formatLastChannelClear(undefined, undefined), "Todavía no.");
 assert.equal(formatLastChannelClear(NOW, 1), `${stamp} (1 mensaje)`);
 assert.equal(formatLastChannelClear(NOW, 7), `${stamp} (7 mensajes)`);
+
+const USER_ID = "123456789012345678";
+assert.equal(parseUserId(`<@${USER_ID}>`), USER_ID);
+assert.equal(parseUserId(`<@!${USER_ID}>`), USER_ID);
+assert.equal(parseUserId(USER_ID), USER_ID);
+assert.equal(parseUserId("not-a-user"), null);
+assert.equal(channelGuardBanReason("message-1"), "Channel guard: message message-1");
+
+const activeBan: ChannelGuardBanRecord = {
+  guildId: "guild-1",
+  userId: USER_ID,
+  userName: "someone",
+  channelId: "channel-1",
+  messageId: "message-1",
+  messageContent: "hello\nthere",
+  messageCreatedAt: NOW,
+  attachmentNames: ["image.png"],
+  bannedAt: NOW,
+  unbannedAt: 0,
+  unbannedById: "",
+  unbannedByName: "",
+  unbanReason: "",
+};
+const activeLog = formatChannelGuardBanLog(activeBan);
+assert.ok(activeLog.includes("> hello\n> there"));
+assert.ok(activeLog.includes("Attachments: image.png"));
+assert.ok(activeLog.includes("Not revoked."));
+
+const revokedLog = formatChannelGuardBanLog({
+  ...activeBan,
+  messageContent: "x".repeat(500),
+  attachmentNames: Array.from({ length: 10 }, () => "a".repeat(100)),
+  unbannedAt: NOW,
+  unbannedById: "actor-1",
+  unbannedByName: "moderator",
+  unbanReason: "r".repeat(300),
+});
+assert.ok(revokedLog.includes("x".repeat(400) + "…"));
+assert.ok(revokedLog.includes("(+7 more)"));
+assert.ok(revokedLog.includes("Revoked:"));
+assert.ok(revokedLog.length < 2000, "the revoke log fits in one Discord message");
 
 // Note: must walk past exempt messages and stop at the start of the channel.
 const BASE_ID = 10_000_000_000_000_000n;

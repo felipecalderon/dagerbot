@@ -12,7 +12,8 @@ import type {
 
 export type BotCommand = {
   name: string;
-  builder: SlashCommandBuilder;
+  // Also accepts option-only builders, which have no subcommands to add.
+  builder: Pick<SlashCommandBuilder, "toJSON">;
   handle: (interaction: ChatInputCommandInteraction) => Promise<void>;
 };
 
