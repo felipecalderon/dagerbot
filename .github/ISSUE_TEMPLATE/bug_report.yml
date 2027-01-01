@@ -2,24 +2,25 @@ name: Bug report
 description: Report errors or unexpected behavior
 title: "[Bug]"
 labels: [bug]
+
 body:
   - type: checkboxes
     attributes:
       label: 🔍 Is there already an issue for your problem?
-      description: Please make sure you are not creating an already submitted <a href="https://github.com/felipecalderon/dagerbot/issues">Issue</a>. Also check closed issue.
+      description: Please make sure you are not creating an already submitted [Issue](https://github.com/felipecalderon/dagerbot/issues). Also check closed issues.
       options:
         - label: I have checked older issues, open and closed
           required: true
+
   - type: textarea
     attributes:
       label: 📝 Description
       description: |
-        Describe the problem steps to produce them:
+        Describe the problem and the steps to reproduce it:
       placeholder: |
-        * Describe the problem behind
-        * Please number your steps to helps the readability of your instructions.
+        * Describe the problem behind the issue.
+        * Please number your steps to improve readability.
 
         Feel free to write down additional notes you may want us to know.
     validations:
       required: true
-  - type: textarea

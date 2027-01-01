@@ -61,15 +61,14 @@ export function buildCucumberPanelPayload(
               {
                 type: ComponentType.TextDisplay,
                 content: [
-                  "## NO MANDES MENSAJE EN ESTE CANAL",
+                  "## ATTENTION THIS IS ALL YOU NEED!! LEER ESTO!!",
                   "",
                   "Este canal es para gente que quiera pepinos.",
-                  "Los roles exentos pueden escribir acá; sus mensajes se borran solos a las 24 horas.",
                   "Todo aquel que envíe mensaje en este canal será baneado automaticamente y metido un pepino por el oscuro.",
                   "Excepto las honradas personas que ya tienen un pepino en el ojete",
                   "**Último en recibir un pepinazo:**",
                   formatMostRecentCucumberEater(cucumberEater),
-                  "**Reset mensajes de personas con pepino en el culo:** " +
+                  "**Reset mensajes:** " +
                     formatLastChannelClear(
                       record?.lastChannelClearedAt,
                       record?.lastChannelClearedCount
